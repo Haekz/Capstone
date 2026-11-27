@@ -18,13 +18,13 @@ class FinanzasConVideosTests(Base):
 
     def setUp(self):
         super().setUp()
-        self.con_videos = self.paquete(videos=1)  # $5.000 de agregado
-        self.extra(self.con_videos, 3)  # $13.500: $18.500 por 4 videos
-        self.valor = (5000 + 13500) // 4
+        self.con_videos = self.paquete(videos=1)  # $10.000 de agregado
+        self.extra(self.con_videos, 3)  # $27.000: $37.000 por 4 videos
+        self.valor = (10000 + 27000) // 4
 
     def test_cobrado_suma_agregado_y_extras_pagados(self):
         self.extra(self.con_videos, 1, estado=PENDIENTE)  # sin pago confirmado: no entro dinero
-        self.assertEqual(finanzas()['cobrado'], CLASES + 5000 + 13500)
+        self.assertEqual(finanzas()['cobrado'], CLASES + 10000 + 27000)
 
     def test_un_video_compartido_es_ganancia_de_lbwus(self):
         self.compartir(self.con_videos, 2)
@@ -37,17 +37,17 @@ class FinanzasConVideosTests(Base):
 
     def test_lo_no_compartido_queda_por_entregar(self):
         self.compartir(self.con_videos, 1)
-        self.assertEqual(finanzas()['por_dictar'], CLASES + 5000 + 13500 - self.valor)
+        self.assertEqual(finanzas()['por_dictar'], CLASES + 10000 + 27000 - self.valor)
 
     def test_lo_devuelto_sale_de_lo_cobrado_y_de_lo_por_entregar(self):
         DevolucionVideos.objects.create(paquete=self.con_videos, cantidad=2, monto=2 * self.valor)
         cifras = finanzas()
-        self.assertEqual(cifras['cobrado'], CLASES + 5000 + 13500 - 2 * self.valor)
-        self.assertEqual(cifras['por_dictar'], CLASES + 5000 + 13500 - 2 * self.valor)
+        self.assertEqual(cifras['cobrado'], CLASES + 10000 + 27000 - 2 * self.valor)
+        self.assertEqual(cifras['por_dictar'], CLASES + 10000 + 27000 - 2 * self.valor)
 
     def test_la_comision_estimada_lleva_el_25_de_los_videos(self):
         self.assertEqual(finanzas()['comision_estimada'],
-                         paquetes.comision(CLASES) + paquetes.comision(5000 + 13500, paquetes.COMISION_VIDEOS))
+                         paquetes.comision(CLASES) + paquetes.comision(10000 + 27000, paquetes.COMISION_VIDEOS))
 
     def test_las_tarjetas_cuadran(self):
         """Todo lo cobrado esta ganado por alguien (profesor o LBWUS) o pendiente de dictar o entregar."""

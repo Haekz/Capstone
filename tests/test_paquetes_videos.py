@@ -69,12 +69,12 @@ class PaquetesYaVendidosTests(SimpleTestCase):
 
 class PrecioVideosTests(SimpleTestCase):
 
-    def test_el_agregado_cuesta_5000_por_video(self):
+    def test_el_agregado_cuesta_10000_por_video(self):
         precios = {p.codigo: paquetes.precio_agregado(p) for p in paquetes.PLANES}
-        self.assertEqual(precios, {'flexible': 5000, 'progreso': 20000, 'intensivo': 30000})
+        self.assertEqual(precios, {'flexible': 10000, 'progreso': 40000, 'intensivo': 60000})
 
-    def test_videos_extra_con_promocion_3_por_13500(self):
-        esperado = {1: 5000, 2: 10000, 3: 13500, 4: 18500, 5: 23500, 6: 27000}
+    def test_videos_extra_con_promocion_3_por_27000(self):
+        esperado = {1: 10000, 2: 20000, 3: 27000, 4: 37000, 5: 47000, 6: 54000}
         for cantidad, monto in esperado.items():
             with self.subTest(cantidad=cantidad):
                 self.assertEqual(paquetes.precio_videos_extra(cantidad), monto)

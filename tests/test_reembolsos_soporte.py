@@ -24,7 +24,7 @@ class SoporteReembolsoTests(Base):
         super().setUp()
         self.agente = crear_agente(RUT_AGENTE, Ticket.VIDEOS)
         self.ticket = abrir_reporte(self.ana.user, Ticket.VIDEOS, 'Faltan videos', 'No me los compartio.')
-        self.paquete_ana = self.paquete(videos=4)  # agregado de $20.000
+        self.paquete_ana = self.paquete(videos=4)  # agregado de $40.000
         self.paquete_ana.token_ws = 'TOKEN-PAQUETE'
         self.paquete_ana.save(update_fields=['token_ws'])
         self.tx = MagicMock()
@@ -50,11 +50,11 @@ class SoporteReembolsoTests(Base):
 
     def test_si_transbank_devuelve_queda_devuelta_y_se_le_cuenta_al_alumno(self):
         self.registrar('2')
-        self.tx.refund.assert_called_once_with('TOKEN-PAQUETE', 10000)
+        self.tx.refund.assert_called_once_with('TOKEN-PAQUETE', 20000)
         self.assertIsNotNone(DevolucionVideos.objects.get().devuelta)
         aprobado, devuelto = self.textos()
-        self.assertIn('Aprobamos devolverte $10.000', aprobado)
-        self.assertIn('Ya te devolvimos $10.000', devuelto)
+        self.assertIn('Aprobamos devolverte $20.000', aprobado)
+        self.assertIn('Ya te devolvimos $20.000', devuelto)
         self.assertIn('mismo medio de pago', devuelto)
 
     def test_el_aviso_al_alumno_de_que_soporte_transfiere_no_miente_si_ya_se_devolvio(self):
@@ -68,7 +68,7 @@ class SoporteReembolsoTests(Base):
         devolucion = DevolucionVideos.objects.get()
         self.assertIsNone(devolucion.devuelta)
         aprobado, pendiente = self.textos()
-        self.assertIn('Aprobamos devolverte $10.000', aprobado)
+        self.assertIn('Aprobamos devolverte $20.000', aprobado)
         self.assertIn('Soporte te hará llegar el dinero', pendiente)  # lo de siempre
         pagina = self.pagina()
         self.assertContains(pagina, 'Periodo de anulacion excedido')
@@ -86,7 +86,7 @@ class SoporteReembolsoTests(Base):
         self.assertRedirects(respuesta, reverse('soporte_reporte', args=[self.ticket.pk]), fetch_redirect_response=False)
         devolucion.refresh_from_db()
         self.assertIsNotNone(devolucion.devuelta)
-        self.assertIn('Ya te devolvimos $10.000', self.textos()[-1])
+        self.assertIn('Ya te devolvimos $20.000', self.textos()[-1])
 
     def test_si_el_reintento_tambien_falla_no_se_le_escribe_al_alumno(self):
         self.tx.refund.side_effect = Exception('Error del autorizador')
@@ -108,7 +108,7 @@ class SoporteReembolsoTests(Base):
         self.assertIsNone(DevolucionVideos.objects.get().devuelta)
 
     def test_a_mano_el_panel_dice_cuanto_falta_si_transbank_devolvio_solo_una_parte(self):
-        devolucion = DevolucionVideos.objects.create(paquete=self.paquete_ana, cantidad=2, monto=10000,
+        devolucion = DevolucionVideos.objects.create(paquete=self.paquete_ana, cantidad=2, monto=20000,
                                                      ticket=self.ticket, registrada_por=self.agente.user)
-        devolucion.reembolsos.create(token_ws='TOKEN-PAQUETE', monto=4000, confirmado=devolucion.creada)
-        self.assertContains(self.pagina(), 'Faltan $6.000 por devolver')
+        devolucion.reembolsos.create(token_ws='TOKEN-PAQUETE', monto=8000, confirmado=devolucion.creada)
+        self.assertContains(self.pagina(), 'Faltan $12.000 por devolver')

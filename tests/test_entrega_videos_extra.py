@@ -120,25 +120,25 @@ class SaldoTests(Base):
 
     def test_un_extra_sin_agregado_paga_el_75_de_lo_que_costo(self):
         paquete = self.paquete()
-        self.extra(paquete, 3)  # $13.500: $4.500 por video
+        self.extra(paquete, 3)  # $27.000: $9.000 por video
         self.compartir(paquete, 3)
         saldo = calcular_saldos(self.profe)
-        self.assertEqual(saldo['total_ganado'], 13500)
-        self.assertEqual(saldo['disponible'], 3 * paquetes.pago_profesor(4500, paquetes.COMISION_VIDEOS))
+        self.assertEqual(saldo['total_ganado'], 27000)
+        self.assertEqual(saldo['disponible'], 3 * paquetes.pago_profesor(9000, paquetes.COMISION_VIDEOS))
 
     def test_con_agregado_y_extra_el_valor_es_el_promedio(self):
-        paquete = self.paquete(videos=1)  # $5.000
-        self.extra(paquete, 3)  # $13.500: en total $18.500 por 4 videos
+        paquete = self.paquete(videos=1)  # $10.000
+        self.extra(paquete, 3)  # $27.000: en total $37.000 por 4 videos
         self.compartir(paquete, 4)
         saldo = calcular_saldos(self.profe)
-        self.assertEqual(saldo['total_ganado'], 18500)
-        self.assertEqual(saldo['disponible'], 4 * paquetes.pago_profesor(18500 // 4, paquetes.COMISION_VIDEOS))
+        self.assertEqual(saldo['total_ganado'], 37000)
+        self.assertEqual(saldo['disponible'], 4 * paquetes.pago_profesor(37000 // 4, paquetes.COMISION_VIDEOS))
 
     def test_un_extra_pendiente_no_cambia_el_valor(self):
         paquete = self.paquete(videos=1)
         self.extra(paquete, 3, estado=PENDIENTE)
         self.compartir(paquete, 1)
-        self.assertEqual(calcular_saldos(self.profe)['total_ganado'], 5000)
+        self.assertEqual(calcular_saldos(self.profe)['total_ganado'], 10000)
 
 
 class AvisoTests(Base):
