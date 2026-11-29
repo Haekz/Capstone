@@ -1,10 +1,11 @@
-"""python manage.py crear_cuentas_prueba
+"""python manage.py crear_cuentas_prueba [--permitir-produccion]
 
-Crea un profesor habilitado (con clase y sesiones futuras) y un alumno mayor de edad
-con un paquete de clases ya activo (sin necesidad de validar pago en Webpay) para
-probar reservas, sala virtual y demás funcionalidades.
+Crea cuentas de prueba para verificar el sistema:
+  - tutor_prueba   (rol admin + perfil Tutor, con acceso a /admin/ y /admin_portal/)
+  - profe_prueba   (profesor con titulo aprobado, clase de Algebra y 4 sesiones futuras)
+  - alumno_prueba  (alumno mayor de edad con paquete Intensivo activo sin validar pago)
 
-Es idempotente y solo corre con DEBUG=True.
+Es idempotente. Por seguridad exige DEBUG=True salvo que se pase --permitir-produccion.
 """
 
 from datetime import date, timedelta
@@ -17,7 +18,7 @@ from django.utils import timezone
 
 from alumnos import paquetes
 from alumnos.models import (
-    Alumno, Asignatura, Clase, Especialidad, Genero, PaqueteClases, Profesor, SesionClase,
+    Alumno, Asignatura, Clase, Especialidad, Genero, PaqueteClases, Profesor, SesionClase, Tutor,
 )
 
 BUY_ORDER_PRUEBA = 'PRUEBA-SIN-PAGO-001'
@@ -25,11 +26,20 @@ PLAN_PRUEBA = 'intensivo'
 
 
 class Command(BaseCommand):
-    help = 'Crea cuentas de prueba (profe_prueba y alumno_prueba) con paquete activo sin validar pago.'
+    help = 'Crea cuentas de prueba (tutor_prueba, profe_prueba y alumno_prueba) sin validar pago.'
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--permitir-produccion',
+            action='store_true',
+            help='Permite ejecutar el comando aunque DEBUG=False (para pruebas temporales en Railway).',
+        )
 
     def handle(self, *args, **options):
-        if not settings.DEBUG:
-            raise CommandError('Este comando solo se puede ejecutar con DEBUG=True.')
+        if not settings.DEBUG and not options['permitir_produccion']:
+            raise CommandError(
+                'Este comando solo se puede ejecutar con DEBUG=True (o pasando --permitir-produccion).'
+            )
 
         User = get_user_model()
         ahora = timezone.now()
@@ -39,6 +49,29 @@ class Command(BaseCommand):
             especialidad, _ = Especialidad.objects.get_or_create(nombre='Matemáticas')
             asignatura, _ = Asignatura.objects.get_or_create(nombre='Álgebra')
 
+            # 1. Tutor (Administrador del portal + acceso a /admin/)
+            u_tutor, creado_tutor = User.objects.get_or_create(
+                username='tutor_prueba',
+                defaults={
+                    'rut': '17.777.777-7',
+                    'email': 'tutor.prueba@lbwus.cl',
+                    'first_name': 'Marcos',
+                    'last_name': 'Tutor',
+                    'rol': 'admin',
+                    'is_staff': True,
+                    'is_superuser': True,
+                    'telefono': '911112222',
+                    'direccion': 'Santiago',
+                    'fecha_nacimiento': date(1988, 7, 20),
+                    'genero': genero,
+                },
+            )
+            if creado_tutor:
+                u_tutor.set_password('Tutor1234!')
+                u_tutor.save()
+            Tutor.objects.get_or_create(user=u_tutor)
+
+            # 2. Profesor habilitado con clase y sesiones futuras
             u_prof, creado_prof = User.objects.get_or_create(
                 username='profe_prueba',
                 defaults={
@@ -81,6 +114,7 @@ class Command(BaseCommand):
                         estado=SesionClase.ESTADO_PROGRAMADA,
                     )
 
+            # 3. Alumno mayor de edad con paquete activo sin validar pago
             u_alum, creado_alum = User.objects.get_or_create(
                 username='alumno_prueba',
                 defaults={
@@ -121,6 +155,6 @@ class Command(BaseCommand):
             )
 
         self.stdout.write(self.style.SUCCESS(
-            f'Cuentas listas: profesor={u_prof.username} (clase={clase.id_clase}), '
+            f'Cuentas listas: tutor={u_tutor.username}, profesor={u_prof.username} (clase={clase.id_clase}), '
             f'alumno={u_alum.username} (paquete={paquete.plan}, disponibles={paquete.clases_disponibles})'
         ))
