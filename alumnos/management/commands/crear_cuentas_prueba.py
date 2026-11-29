@@ -1,0 +1,160 @@
+"""python manage.py crear_cuentas_prueba [--permitir-produccion]
+
+Crea cuentas de prueba para verificar el sistema:
+  - tutor_prueba   (rol admin + perfil Tutor, con acceso a /admin/ y /admin_portal/)
+  - profe_prueba   (profesor con titulo aprobado, clase de Algebra y 4 sesiones futuras)
+  - alumno_prueba  (alumno mayor de edad con paquete Intensivo activo sin validar pago)
+
+Es idempotente. Por seguridad exige DEBUG=True salvo que se pase --permitir-produccion.
+"""
+
+from datetime import date, timedelta
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+from django.utils import timezone
+
+from alumnos import paquetes
+from alumnos.models import (
+    Alumno, Asignatura, Clase, Especialidad, Genero, PaqueteClases, Profesor, SesionClase, Tutor,
+)
+
+BUY_ORDER_PRUEBA = 'PRUEBA-SIN-PAGO-001'
+PLAN_PRUEBA = 'intensivo'
+
+
+class Command(BaseCommand):
+    help = 'Crea cuentas de prueba (tutor_prueba, profe_prueba y alumno_prueba) sin validar pago.'
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--permitir-produccion',
+            action='store_true',
+            help='Permite ejecutar el comando aunque DEBUG=False (para pruebas temporales en Railway).',
+        )
+
+    def handle(self, *args, **options):
+        if not settings.DEBUG and not options['permitir_produccion']:
+            raise CommandError(
+                'Este comando solo se puede ejecutar con DEBUG=True (o pasando --permitir-produccion).'
+            )
+
+        User = get_user_model()
+        ahora = timezone.now()
+
+        with transaction.atomic():
+            genero, _ = Genero.objects.get_or_create(descripcion='Otro')
+            especialidad, _ = Especialidad.objects.get_or_create(nombre='Matemáticas')
+            asignatura, _ = Asignatura.objects.get_or_create(nombre='Álgebra')
+
+            # 1. Tutor (Administrador del portal + acceso a /admin/)
+            u_tutor, creado_tutor = User.objects.get_or_create(
+                username='tutor_prueba',
+                defaults={
+                    'rut': '17.777.777-7',
+                    'email': 'tutor.prueba@lbwus.cl',
+                    'first_name': 'Marcos',
+                    'last_name': 'Tutor',
+                    'rol': 'admin',
+                    'is_staff': True,
+                    'is_superuser': True,
+                    'telefono': '911112222',
+                    'direccion': 'Santiago',
+                    'fecha_nacimiento': date(1988, 7, 20),
+                    'genero': genero,
+                },
+            )
+            if creado_tutor:
+                u_tutor.set_password('Tutor1234!')
+                u_tutor.save()
+            Tutor.objects.get_or_create(user=u_tutor)
+
+            # 2. Profesor habilitado con clase y sesiones futuras
+            u_prof, creado_prof = User.objects.get_or_create(
+                username='profe_prueba',
+                defaults={
+                    'rut': '16.666.666-6',
+                    'email': 'profe.prueba@lbwus.cl',
+                    'first_name': 'Carlos',
+                    'last_name': 'Profesor',
+                    'rol': 'profesor',
+                    'telefono': '912345678',
+                    'direccion': 'Santiago',
+                    'fecha_nacimiento': date(1990, 3, 10),
+                    'genero': genero,
+                },
+            )
+            if creado_prof:
+                u_prof.set_password('Profe1234!')
+                u_prof.save()
+
+            profesor, _ = Profesor.objects.get_or_create(
+                user=u_prof,
+                defaults={'especialidad': especialidad, 'titulo_estado': Profesor.TITULO_APROBADO},
+            )
+
+            clase, _ = Clase.objects.get_or_create(
+                asignatura=asignatura,
+                profesor=profesor,
+                defaults={'modalidad': 'online'},
+            )
+
+            if not clase.sesiones.filter(estado=SesionClase.ESTADO_PROGRAMADA, fecha_hora_inicio__gt=ahora).exists():
+                for delta in (timedelta(hours=1), timedelta(days=1), timedelta(days=2), timedelta(days=5)):
+                    inicio = (ahora + delta).replace(minute=0, second=0, microsecond=0)
+                    if inicio <= ahora:
+                        inicio += timedelta(hours=1)
+                    SesionClase.objects.create(
+                        clase=clase,
+                        fecha_hora_inicio=inicio,
+                        fecha_hora_fin=inicio + timedelta(hours=1),
+                        cupo_maximo=5,
+                        estado=SesionClase.ESTADO_PROGRAMADA,
+                    )
+
+            # 3. Alumno mayor de edad con paquete activo sin validar pago
+            u_alum, creado_alum = User.objects.get_or_create(
+                username='alumno_prueba',
+                defaults={
+                    'rut': '18.888.888-8',
+                    'email': 'alumno.prueba@lbwus.cl',
+                    'first_name': 'Sofía',
+                    'last_name': 'Alumna',
+                    'rol': 'alumno',
+                    'telefono': '987654321',
+                    'direccion': 'Santiago',
+                    'fecha_nacimiento': date(2000, 5, 15),
+                    'genero': genero,
+                },
+            )
+            if creado_alum:
+                u_alum.set_password('Alumno1234!')
+                u_alum.save()
+
+            alumno, _ = Alumno.objects.get_or_create(
+                user=u_alum,
+                defaults={'nivel_educacion': 'superior'},
+            )
+
+            plan = paquetes.POR_CODIGO[PLAN_PRUEBA]
+            paquete, _ = PaqueteClases.objects.get_or_create(
+                buy_order=BUY_ORDER_PRUEBA,
+                defaults={
+                    'alumno': alumno,
+                    'profesor': profesor,
+                    'plan': plan.codigo,
+                    'clases': plan.clases,
+                    'tarifa': paquetes.TARIFA,
+                    'monto': paquetes.precio(plan),
+                    'dias': plan.vigencia_dias,
+                    'estado': PaqueteClases.ESTADO_ACTIVA,
+                    'fecha_fin': ahora + timedelta(days=plan.vigencia_dias),
+                },
+            )
+
+        self.stdout.write(self.style.SUCCESS(
+            f'Cuentas listas: tutor={u_tutor.username}, profesor={u_prof.username} (clase={clase.id_clase}), '
+            f'alumno={u_alum.username} (paquete={paquete.plan}, disponibles={paquete.clases_disponibles})'
+        ))

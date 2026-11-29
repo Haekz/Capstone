@@ -41,5 +41,23 @@ Opción B (con formato RUT):
 - Clave:      Alumno1234!
 - Rol:        Alumno (Mayor de edad / Superior)
 - Redirige a: /alumnos/alumno_home
+
+--------------------------------------------------------------------------------
+4. CUENTAS DE PRUEBA SIN VALIDACIÓN DE PAGO (python manage.py crear_cuentas_prueba)
+--------------------------------------------------------------------------------
+Tutor / Administrador (acceso a /admin_portal/dashboard/ y /admin/):
+- Usuario:    tutor_prueba (o RUT: 17.777.777-7)
+- Clave:      Tutor1234!
+- Rol:        Administrador (Tutor / Superusuario)
+
+Profesor (habilitado, con clase de Álgebra y sesiones futuras):
+- Usuario:    profe_prueba (o RUT: 16.666.666-6)
+- Clave:      Profe1234!
+- Rol:        Profesor (Título aprobado)
+
+Alumno (con paquete Intensivo activo de 8 clases, sin pasar por Webpay):
+- Usuario:    alumno_prueba (o RUT: 18.888.888-8)
+- Clave:      Alumno1234!
+- Rol:        Alumno (Mayor de edad / Superior)
 ================================================================================
 
