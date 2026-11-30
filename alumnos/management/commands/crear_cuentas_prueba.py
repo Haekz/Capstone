@@ -120,7 +120,7 @@ class Command(BaseCommand):
                 defaults={
                     'rut': '18.888.888-8',
                     'email': 'alumno.prueba@lbwus.cl',
-                    'first_name': 'Sofía',
+                    'first_name': 'Franco',
                     'last_name': 'Alumna',
                     'rol': 'alumno',
                     'telefono': '987654321',
@@ -132,6 +132,9 @@ class Command(BaseCommand):
             if creado_alum:
                 u_alum.set_password('Alumno1234!')
                 u_alum.save()
+            elif u_alum.first_name != 'Franco':
+                u_alum.first_name = 'Franco'
+                u_alum.save(update_fields=['first_name'])
 
             alumno, _ = Alumno.objects.get_or_create(
                 user=u_alum,
