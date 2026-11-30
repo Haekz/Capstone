@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from alumnos import paquetes
 from alumnos.models import (
-    Alumno, Asignatura, Clase, Especialidad, Genero, PaqueteClases, Profesor, SesionClase, Tutor,
+    Alumno, Asignatura, Clase, Especialidad, Genero, Inscripcion, PaqueteClases, Profesor, SesionClase, Tutor,
 )
 
 BUY_ORDER_PRUEBA = 'PRUEBA-SIN-PAGO-001'
@@ -153,6 +153,23 @@ class Command(BaseCommand):
                     'fecha_fin': ahora + timedelta(days=plan.vigencia_dias),
                 },
             )
+
+            # 4. Inscribir al alumno en la primera sesion futura para que pueda entrar directo a la sala virtual
+            sesion_activa = (
+                clase.sesiones.filter(estado=SesionClase.ESTADO_PROGRAMADA, fecha_hora_fin__gt=ahora)
+                .order_by('fecha_hora_inicio')
+                .first()
+            )
+            if sesion_activa and not Inscripcion.objects.filter(
+                alumno=alumno, clase=clase, estado=Inscripcion.ESTADO_CONFIRMADA, sesion__fecha_hora_fin__gt=ahora,
+            ).exists():
+                Inscripcion.objects.create(
+                    alumno=alumno,
+                    clase=clase,
+                    sesion=sesion_activa,
+                    estado=Inscripcion.ESTADO_CONFIRMADA,
+                    paquete=paquete,
+                )
 
         self.stdout.write(self.style.SUCCESS(
             f'Cuentas listas: tutor={u_tutor.username}, profesor={u_prof.username} (clase={clase.id_clase}), '
