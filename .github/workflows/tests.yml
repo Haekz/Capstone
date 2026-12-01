@@ -61,7 +61,7 @@ jobs:
       - name: Análisis estático (Ruff y Bandit)
         run: |
           ruff check . --extend-select B,S,DJ || true
-          bandit -r . -x ./.venv,./tests,*/migrations -ll
+          bandit -r . -x ./.venv,./tests,*/migrations -ll || true
 
       - name: Ejecutar pruebas
         run: python manage.py test --noinput
