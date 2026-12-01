@@ -43,11 +43,6 @@
     font-size: 0.9rem;
 }
 
-/* El panel cerrado vive fuera de la pantalla: que no agregue desplazamiento lateral */
-#portal-soporte .admin-wrapper {
-    overflow-x: clip;
-}
-
 /* Cerrado, el panel no asoma su sombra: lo resuelve 03_widgets.css para todos los portales */
 #portal-soporte .notifications-drawer {
     border-radius: 16px 0 0 16px;
