@@ -48,16 +48,9 @@
     overflow-x: clip;
 }
 
-/* Cerrado, el panel no asoma su sombra por el borde derecho */
+/* Cerrado, el panel no asoma su sombra: lo resuelve 03_widgets.css para todos los portales */
 #portal-soporte .notifications-drawer {
     border-radius: 16px 0 0 16px;
-    visibility: hidden;
-    transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.3s;
-}
-
-#portal-soporte .notifications-drawer.active {
-    visibility: visible;
-    transition-delay: 0s;
 }
 
 /* ── 11. Diálogos de confirmación (SweetAlert) ── */

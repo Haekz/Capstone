@@ -119,6 +119,18 @@ body.dark-mode#portal-alumno {
     letter-spacing: -0.02em;
 }
 
+/* En el celular, un titulo largo ("Vincularme a un estudiante ya registrado") no rompe la barra: maximo 2 lineas */
+@media (max-width: 600px) {
+    #portal-alumno .portal-topbar h1 {
+        font-size: 1.05rem;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+    }
+}
+
 #portal-alumno .portal-topbar .btn-theme-toggle {
     display: inline-flex;
     align-items: center;

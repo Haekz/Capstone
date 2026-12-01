@@ -269,6 +269,18 @@ body.light-mode .topbar {
     letter-spacing: -0.02em;
 }
 
+/* En el celular, un titulo largo no rompe la barra superior: maximo 2 lineas */
+@media (max-width: 600px) {
+    .topbar-left h1 {
+        font-size: 1.05rem;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+    }
+}
+
 .topbar-left p {
     font-size: 0.85rem;
     color: var(--text-secondary);

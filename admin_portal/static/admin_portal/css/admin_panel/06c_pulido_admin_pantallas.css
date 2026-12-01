@@ -30,6 +30,13 @@
     background: transparent;
 }
 
+/* En el celular la tabla es mas ancha que la pantalla: centrado, el aviso quedaba cortado fuera de la vista */
+@media (max-width: 600px) {
+    #portal-admin .user-table td[colspan] {
+        text-align: left;
+    }
+}
+
 #portal-admin .empty-state {
     padding: 8px;
 }

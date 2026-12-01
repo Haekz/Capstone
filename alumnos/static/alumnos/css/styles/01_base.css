@@ -28,7 +28,7 @@
     --r-sm: 10px;
     --r-md: 16px;
     --r-lg: 24px;
-    --section-y: clamp(64px, 9vw, 112px);
+    --section-y: clamp(48px, 9vw, 112px);  /* min 48: en el celular, 64 dejaba 128px de blanco entre secciones */
 }
 
 /* esta parte es de la paleta en modo oscuro */

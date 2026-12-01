@@ -15,12 +15,16 @@
     z-index: 1010;
     display: flex;
     flex-direction: column;
-    transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    /* Cerrado queda oculto: si no, su sombra asoma por el borde derecho (se ve en el celular). */
+    visibility: hidden;
+    transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.3s;
 }
 
 /* Cuando el drawer está abierto */
 .notifications-drawer.active {
     right: 0;
+    visibility: visible;
+    transition-delay: 0s;
 }
 
 /* Cabecera del panel de notificaciones */
