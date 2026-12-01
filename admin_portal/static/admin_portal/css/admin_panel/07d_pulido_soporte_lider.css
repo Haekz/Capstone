@@ -243,6 +243,7 @@
 }
 
 #portal-soporte .sop-cats-mas {
+    min-height: 24px; /* WCAG 2.2 (2.5.8): se toca con el dedo */
     padding: 3px 10px;
     border: 1px dashed var(--line-2);
     border-radius: 99px;

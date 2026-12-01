@@ -106,7 +106,20 @@
     border-radius: 12px;
 }
 
-.apod-form:has(#id_confirmar_password) .apod-form__campo input:focus-visible {
+/* "Nivel de educacion" del adolescente: el selector se ve como los demas campos (sin esto quedaba el nativo, diminuto) */
+.apod-form:has(#id_confirmar_password) .apod-form__campo select {
+    width: 100%;
+    min-height: 48px;
+    padding: 13px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+.apod-form:has(#id_confirmar_password) .apod-form__campo input:focus-visible,
+.apod-form:has(#id_confirmar_password) .apod-form__campo select:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 1px;
     border-color: var(--primary);

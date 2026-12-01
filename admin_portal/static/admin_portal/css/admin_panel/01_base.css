@@ -60,12 +60,19 @@ body.light-mode {
     box-sizing: border-box;
 }
 
+/* En el celular la pagina no se estira de lado: lo que vive fuera de la pantalla (menu, panel de
+   notificaciones) no agrega ancho. clip (no hidden) para no romper la barra superior sticky. */
+html {
+    overflow-x: clip;
+}
+
 body {
     font-family: 'Inter', sans-serif;
     background: var(--bg-main);
     color: var(--text-primary);
     min-height: 100vh;
-    overflow-x: hidden;
+    overflow-x: clip;
+    overflow-wrap: break-word; /* un correo o nombre largo baja de linea en vez de salirse */
     transition: background 0.3s, color 0.3s;
 }
 

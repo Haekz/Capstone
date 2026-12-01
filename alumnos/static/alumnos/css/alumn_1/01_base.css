@@ -57,11 +57,19 @@ body.dark-mode {
     padding: 0;
 }
 
+/* En el celular la pagina no se estira de lado: lo que vive fuera de la pantalla (menu lateral)
+   no agrega ancho. clip (no hidden) para no romper la barra superior sticky. */
+html {
+    overflow-x: clip;
+}
+
 body {
     font-family: 'Outfit', sans-serif;
     background-color: var(--bg);
     color: var(--text);
     min-height: 100vh;
+    overflow-x: clip;
+    overflow-wrap: break-word; /* un correo o nombre largo baja de linea en vez de salirse */
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
