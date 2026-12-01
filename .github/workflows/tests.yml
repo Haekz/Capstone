@@ -53,7 +53,7 @@ jobs:
       - name: Verificar migraciones y despliegue de Django
         env:
           DEBUG: 'False'
-          DOCUMENTOS_CLAVE: 'ZmFrZS1jaS1kb2N1bWVudG9zLWNsYXZlLTMyLWJ5dGVzLQ=='
+          DOCUMENTOS_CLAVE: 'ZmFrZS1jaS1kb2N1bWVudG9zLWNsYXZlLTMyYnl0ZXM='
         run: |
           python manage.py check --deploy --fail-level ERROR
           python manage.py makemigrations --check --dry-run
