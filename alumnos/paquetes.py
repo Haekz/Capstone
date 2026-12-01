@@ -21,10 +21,10 @@ REDONDEO_PAQUETE = 1000
 TERMINACION = 990  # todo precio de paquete termina en $990
 VALOR_INSCRIPCION = 15000  # inscripciones antiguas, sin paquete: valor fijo por clase (historico, no cambia)
 
-# Agregado de videos (decidido 08-nov-2026): precio fijo, igual con todos los profesores.
-PRECIO_VIDEO = 5000
+# Agregado de videos (decidido 08-nov-2026): precio fijo, igual con todos los profesores. $5.000 hasta el 27-nov-2026.
+PRECIO_VIDEO = 10000
 PROMO_VIDEOS_CANTIDAD = 3
-PROMO_VIDEOS_PRECIO = 13500  # 3 videos extra con 10% de descuento
+PROMO_VIDEOS_PRECIO = PROMO_VIDEOS_CANTIDAD * PRECIO_VIDEO * 9 // 10  # 3 videos extra con 10% de descuento
 MAX_VIDEOS_EXTRA = 6  # comprados despues de contratar, por paquete
 MIN_DIAS_PARA_EXTRA = 14  # al paquete deben quedarle al menos estos dias para comprar extras
 DIAS_ENTREGA_EXTRA = 14  # el profesor los comparte dentro de estos dias desde cada compra

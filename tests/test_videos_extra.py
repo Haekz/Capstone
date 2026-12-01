@@ -1,7 +1,7 @@
 """Videos extra, paso 6a: el modelo de la compra y sus reglas (todavia sin pagar con Webpay).
 
-Politica (seccion 12), decidido 09-nov: despues de contratar se pueden comprar videos extra a $5.000 cada uno o 3 por
-$13.500, maximo 6 por paquete, solo si al paquete le quedan 14 dias o mas. Puede comprarlos cualquier paquete vigente
+Politica (seccion 12), decidido 09-nov: despues de contratar se pueden comprar videos extra a $10.000 cada uno o 3 por
+$27.000, maximo 6 por paquete, solo si al paquete le quedan 14 dias o mas. Puede comprarlos cualquier paquete vigente
 (haya o no contratado el agregado al inicio). El profesor tiene 14 dias desde cada compra para compartirlos.
 Una compra pendiente (Webpay sin confirmar) ya cuenta para el tope: evita pasarse comprando dos veces seguidas.
 """
@@ -41,12 +41,12 @@ class VideosExtraTests(Escenario):
     def test_cualquier_paquete_vigente_con_14_dias_o_mas_puede_comprar(self):
         for videos in (0, 4):  # con o sin el agregado del inicio
             with self.subTest(videos=videos):
-                self.assertEqual(videos_extra.validar(self.paquete(videos=videos), 3), 13500)
+                self.assertEqual(videos_extra.validar(self.paquete(videos=videos), 3), 27000)
 
     def test_con_menos_de_14_dias_no(self):
         with self.assertRaisesMessage(ValidationError, '14 días'):
             videos_extra.validar(self.paquete(dias_restantes=13), 1)
-        self.assertEqual(videos_extra.validar(self.paquete(dias_restantes=15), 1), 5000)
+        self.assertEqual(videos_extra.validar(self.paquete(dias_restantes=15), 1), 10000)
 
     def test_paquete_vencido_pendiente_o_rechazado_no(self):
         for paquete in (self.paquete(dias_restantes=-1), self.paquete(estado=PaqueteClases.ESTADO_PENDIENTE),
@@ -58,7 +58,7 @@ class VideosExtraTests(Escenario):
         paquete = self.paquete()
         self.comprar(paquete, 4)
         self.assertEqual(videos_extra.disponibles(paquete), 2)
-        self.assertEqual(videos_extra.validar(paquete, 2), 10000)
+        self.assertEqual(videos_extra.validar(paquete, 2), 20000)
         with self.assertRaisesMessage(ValidationError, 'máximo 6'):
             videos_extra.validar(paquete, 3)
 

@@ -202,12 +202,12 @@ Reglas en `alumnos/paquetes.py` y `alumnos/videos_extra.py`; pruebas en `tests/t
 
 | Plan | Videos del agregado | Precio | Entrega obligatoria del profesor |
 |---|---|---|---|
-| Flexible | 1 | $5.000 | 1 video a más tardar el día 14 |
-| Progreso | 4 | $20.000 | 2 videos el día 15 y 2 más a más tardar el día 23 |
-| Intensivo | 6 | $30.000 | 2 videos el día 20, 2 el día 40 y 2 a más tardar el día 53 |
+| Flexible | 1 | $10.000 | 1 video a más tardar el día 14 |
+| Progreso | 4 | $40.000 | 2 videos el día 15 y 2 más a más tardar el día 23 |
+| Intensivo | 6 | $60.000 | 2 videos el día 20, 2 el día 40 y 2 a más tardar el día 53 |
 
-- **Precio fijo**: $5.000 por video, igual con todos los profesores. Se ofrece en una ventana al agregar el paquete y se paga junto con él.
-- **Videos extra** (después de contratar): $5.000 cada uno, o la promoción de **3 por $13.500**. Máximo **6 por paquete**, solo si al paquete le quedan 14 días o más; el profesor los comparte dentro de 14 días.
+- **Precio fijo**: $10.000 por video ($5.000 hasta el 27-nov-2026; lo ya vendido conserva su precio), igual con todos los profesores. Se ofrece en una ventana al agregar el paquete y se paga junto con él.
+- **Videos extra** (después de contratar): $10.000 cada uno, o la promoción de **3 por $27.000** (10% de descuento). Máximo **6 por paquete**, solo si al paquete le quedan 14 días o más; el profesor los comparte dentro de 14 días.
   Pueden comprarlos paquetes con o sin el agregado inicial (09-nov). Los 14 días corren desde cada compra con el pago confirmado; una compra pendiente cuenta para el tope pero no para el plazo, el cupo ni el saldo. El profesor recibe aviso al confirmarse. El valor por video es el promedio de lo pagado (agregado + extra); como todo video, se paga al compartirlo.
 - **Reparto**: **26% LBWUS** (aloja los videos; 25% hasta el 25-nov-2026) y 74% el profesor, que gana cada vez que comparte un video, aunque sea el mismo.
 - **Videos**: el profesor los sube por cada materia que enseña, de **máximo 30 minutos**, y se los va compartiendo al alumno. Se guardan en Cloudflare R2 (el archivo) y PostgreSQL (su ficha, la compra y el saldo). El alumno solo ve los de su profesor y su materia, **mientras el paquete esté vigente**. Si renueva, el profesor comparte contenido nuevo.

@@ -24,7 +24,7 @@ class ValorVideoTests(SimpleTestCase):
             with self.subTest(plan=plan.codigo):
                 valor = paquetes.valor_video(paquetes.precio_agregado(plan), plan.videos)
                 self.assertEqual(valor, paquetes.PRECIO_VIDEO)
-                self.assertEqual(paquetes.pago_profesor(valor, paquetes.COMISION_VIDEOS), 3700)
+                self.assertEqual(paquetes.pago_profesor(valor, paquetes.COMISION_VIDEOS), 7400)
 
 
 class PagoPorVideosTests(Escenario):
@@ -46,21 +46,21 @@ class PagoPorVideosTests(Escenario):
 
     def test_cada_video_compartido_le_suma_el_74(self):
         self.compartir(self.paquete(), 2)
-        self.assertEqual(calcular_saldos(self.profe), {'total_ganado': 10000, 'disponible': 7400, 'pendiente': 2600})
+        self.assertEqual(calcular_saldos(self.profe), {'total_ganado': 20000, 'disponible': 14800, 'pendiente': 5200})
 
     def test_suma_videos_de_varios_paquetes_y_alumnos(self):
         self.compartir(self.paquete(), 3)
         self.compartir(self.paquete(alumno=self.beto, plan='flexible', videos=1))
-        self.assertEqual(calcular_saldos(self.profe)['disponible'], 4 * 3700)
+        self.assertEqual(calcular_saldos(self.profe)['disponible'], 4 * 7400)
 
     def test_lo_ya_entregado_se_paga_aunque_el_paquete_haya_vencido(self):
         self.compartir(self.paquete(dias_restantes=-1))
-        self.assertEqual(calcular_saldos(self.profe)['disponible'], 3700)
+        self.assertEqual(calcular_saldos(self.profe)['disponible'], 7400)
 
     def test_los_videos_de_otro_profesor_no_le_suman(self):
         self.compartir(self.paquete(profesor=self.otro), 2)
         self.assertEqual(calcular_saldos(self.profe)['total_ganado'], 0)
-        self.assertEqual(calcular_saldos(self.otro)['disponible'], 7400)
+        self.assertEqual(calcular_saldos(self.otro)['disponible'], 14800)
 
     def test_saldos_de_varios_profesores_coincide_con_el_individual(self):
         self.compartir(self.paquete(), 2)
@@ -77,15 +77,15 @@ class PagoPorVideosTests(Escenario):
         paquete = self.paquete()
         self.compartir(paquete, 2)
         self.retirar(paquete)
-        self.assertEqual(calcular_saldos(self.profe), {'total_ganado': 5000, 'disponible': 3700, 'pendiente': 1300})
+        self.assertEqual(calcular_saldos(self.profe), {'total_ganado': 10000, 'disponible': 7400, 'pendiente': 2600})
 
     def test_si_ya_lo_habia_cobrado_se_descuenta_de_lo_proximo(self):
         paquete = self.paquete()
         self.compartir(paquete, 2)
-        SolicitudRetiro.objects.create(profesor=self.profe, monto=7400, estado=SolicitudRetiro.PAGADO)
+        SolicitudRetiro.objects.create(profesor=self.profe, monto=14800, estado=SolicitudRetiro.PAGADO)
         self.retirar(paquete)
         self.assertEqual(calcular_saldos(self.profe)['disponible'], 0)  # debe 3.700: se muestra 0, no se pierde
         self.compartir(self.paquete(alumno=self.beto, plan='flexible', videos=1))
         self.assertEqual(calcular_saldos(self.profe)['disponible'], 0)  # el video nuevo paga la deuda
         self.compartir(self.paquete(alumno=self.beto, plan='flexible', videos=1))
-        self.assertEqual(calcular_saldos(self.profe)['disponible'], 3700)
+        self.assertEqual(calcular_saldos(self.profe)['disponible'], 7400)

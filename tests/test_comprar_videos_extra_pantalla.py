@@ -37,11 +37,11 @@ class OfertasTests(Base):
         [oferta] = videos_extra.ofertas(self.ana.pk)
         self.assertEqual(oferta['paquete'], paquete)
         self.assertEqual(oferta['opciones'], [(n, paquetes.precio_videos_extra(n)) for n in range(1, 7)])
-        self.assertEqual(oferta['opciones'][2], (3, 13500))  # la promocion
+        self.assertEqual(oferta['opciones'][2], (3, 27000))  # la promocion
 
     def test_descuenta_lo_ya_comprado(self):
         paquete = self.paquete(self.ana)
-        CompraVideosExtra.objects.create(paquete=paquete, cantidad=4, monto=18500, buy_order='VX' + '1' * 24,
+        CompraVideosExtra.objects.create(paquete=paquete, cantidad=4, monto=37000, buy_order='VX' + '1' * 24,
                                          estado=CompraVideosExtra.ESTADO_ACTIVA)
         [oferta] = videos_extra.ofertas(self.ana.pk)
         self.assertEqual([n for n, _ in oferta['opciones']], [1, 2])
@@ -53,7 +53,7 @@ class OfertasTests(Base):
         self.paquete(self.beto)  # de otro alumno
         self.assertEqual(videos_extra.ofertas(self.ana.pk), [])
         tope = self.paquete(self.ana)
-        CompraVideosExtra.objects.create(paquete=tope, cantidad=6, monto=27000, buy_order='VX' + '2' * 24,
+        CompraVideosExtra.objects.create(paquete=tope, cantidad=6, monto=54000, buy_order='VX' + '2' * 24,
                                          estado=CompraVideosExtra.ESTADO_ACTIVA)
         self.assertEqual(videos_extra.ofertas(self.ana.pk), [])
 
@@ -70,7 +70,7 @@ class PantallaDelAlumnoTests(Base):
         self.assertContains(pagina, f'action="{reverse("comprar_videos_extra")}"')
         self.assertContains(pagina, f'name="paquete" value="{paquete.pk}"')
         self.assertContains(pagina, '3 videos')
-        self.assertContains(pagina, '$13.500')
+        self.assertContains(pagina, '$27.000')
 
     def test_sin_nada_que_comprar_no_hay_formulario(self):
         self.paquete(self.ana, dias_restantes=5)
@@ -115,12 +115,12 @@ class PantallaDelApoderadoTests(Base):
     def test_la_pagina_de_clases_trae_el_formulario(self, tx):
         pagina = self.client.get(reverse('apoderado_clases_estudiante', args=[self.vinculo.pk]))
         self.assertContains(pagina, f'action="{self.url()}"')
-        self.assertContains(pagina, '$13.500')
+        self.assertContains(pagina, '$27.000')
 
     def test_compra_para_su_estudiante_y_queda_quien_pago(self, tx):
         respuesta = self.comprar(tx)
         self.assertContains(respuesta, 'https://webpay.test/')
-        self.assertEqual(tx.return_value.create.call_args.args[2], 13500)
+        self.assertEqual(tx.return_value.create.call_args.args[2], 27000)
         compra = CompraVideosExtra.objects.get()
         self.assertEqual((compra.paquete, compra.apoderado, compra.vinculo),
                          (self.paquete_menor, self.apoderado, self.vinculo))

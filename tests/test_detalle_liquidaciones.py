@@ -64,7 +64,7 @@ class DetalleDeLiquidacionesTests(Armado):
         self.assertEqual(total, 2)
         for operacion in operaciones:
             self.assertEqual((operacion.concepto, operacion.bruto), ('Video compartido', paquetes.PRECIO_VIDEO))
-            self.assertEqual((operacion.comision, operacion.abono), (1300, 3700))  # 26% y 74%
+            self.assertEqual((operacion.comision, operacion.abono), (2600, 7400))  # 26% y 74%
 
     def test_no_aparece_lo_que_no_suma_al_saldo(self):
         paquete = dar_paquete(self.ana, self.profe, 'intensivo')
@@ -121,7 +121,7 @@ class DetalleEnElPanelTests(Armado):
         detalle = saldo[saldo.index('Detalle de liquidaciones'):]
         self.assertNotIn('Aún no has dictado clases', detalle)
         for esperado in ('Clase dictada', 'Video compartido', clp(18374), f'&minus;{clp(paquetes.comision(18374))}',
-                         f'+{clp(paquetes.pago_profesor(18374))}', f'+{clp(3700)}'):
+                         f'+{clp(paquetes.pago_profesor(18374))}', f'+{clp(7400)}'):
             self.assertIn(esperado, detalle)
         self.assertIn(self.ana.user.first_name, detalle)
         self.assertNotIn('desgloses_profesor', saldo)

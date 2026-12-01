@@ -53,7 +53,7 @@ class PagoVideosExtraTests(Escenario):
 
     # --- iniciar el pago ---
     def test_cobra_el_precio_del_servidor_y_deja_la_compra_pendiente(self, tx):
-        for cantidad, precio in ((1, 5000), (3, 13500), (4, 18500)):
+        for cantidad, precio in ((1, 10000), (3, 27000), (4, 37000)):
             with self.subTest(cantidad=cantidad):
                 self.compras().delete()
                 respuesta = self.comprar(tx, str(cantidad))
@@ -66,7 +66,7 @@ class PagoVideosExtraTests(Escenario):
 
     def test_el_navegador_no_pone_el_precio(self, tx):
         self.comprar(tx, '3', monto='1', monto_videos='1')
-        self.assertEqual(self.compras().get().monto, 13500)
+        self.assertEqual(self.compras().get().monto, 27000)
 
     def test_un_paquete_ajeno_es_404_y_no_se_cobra(self, tx):
         ajeno = self.crear_paquete(self.beto)
@@ -146,7 +146,7 @@ class PagoVideosExtraTests(Escenario):
         tx.return_value.commit.return_value = respuesta_webpay(compra)
         pagina = self.client.get(reverse('confirmacion'), {'token_ws': 'tok'})
         self.assertContains(pagina, 'Videos extra: 3 videos de apoyo')
-        self.assertContains(pagina, '$13.500')
+        self.assertContains(pagina, '$27.000')
 
     # --- pagos que no volvieron ---
     def revisar(self):

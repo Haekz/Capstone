@@ -45,7 +45,7 @@ class AgregadoDelAlumnoTests(Escenario):
         self.assertEqual((paquete.videos, paquete.monto_videos, paquete.total), (0, 0, PRECIO_PROGRESO))
 
     def test_con_agregado_cobra_todo_junto_y_las_clases_no_cambian(self, tx):
-        for plan, videos, precio in (('flexible', 1, 5000), ('progreso', 4, 20000), ('intensivo', 6, 30000)):
+        for plan, videos, precio in (('flexible', 1, 10000), ('progreso', 4, 40000), ('intensivo', 6, 60000)):
             with self.subTest(plan=plan):
                 PaqueteClases.objects.all().delete()
                 paquete = self.comprar(tx, plan, videos='1')
@@ -56,7 +56,7 @@ class AgregadoDelAlumnoTests(Escenario):
 
     def test_el_precio_lo_pone_el_servidor(self, tx):
         paquete = self.comprar(tx, videos='1', monto_videos='1', monto='1')
-        self.assertEqual(paquete.total, PRECIO_PROGRESO + 20000)
+        self.assertEqual(paquete.total, PRECIO_PROGRESO + 40000)
         for otro in ('si', '4', '0', ''):
             with self.subTest(videos=otro):
                 PaqueteClases.objects.all().delete()
@@ -78,12 +78,12 @@ class AgregadoDelAlumnoTests(Escenario):
         tx.return_value.commit.return_value = respuesta_webpay(paquete, paquete.total)
         pagina = self.client.get(reverse('confirmacion'), {'token_ws': 'tok'})
         self.assertContains(pagina, 'Agregado: 4 videos de ayuda')
-        self.assertContains(pagina, '$20.000')
+        self.assertContains(pagina, '$40.000')
 
     def test_planes_ofrece_el_agregado_de_cada_plan(self, tx):
         pagina = self.client.get(reverse('planes'), {'profesor': self.profe.id_profesor})
         self.assertContains(pagina, 'id="pl-videos"')
-        for videos, precio in ((1, '$5.000'), (4, '$20.000'), (6, '$30.000')):
+        for videos, precio in ((1, '$10.000'), (4, '$40.000'), (6, '$60.000')):
             with self.subTest(videos=videos):
                 self.assertContains(pagina, f'data-videos="{videos}" data-precio-videos="{precio}"')
 
@@ -104,8 +104,8 @@ class AgregadoDelApoderadoTests(TestCase):
         self.client.post(reverse('apoderado_comprar_paquete', args=[self.vinculo.pk]),
                          {'plan': 'progreso', 'profesor': self.profesor.id_profesor, 'videos': '1'})
         paquete = PaqueteClases.objects.get(alumno=self.vinculo.alumno)
-        self.assertEqual(tx.return_value.create.call_args.args[2], PRECIO_PROGRESO + 20000)
-        self.assertEqual((paquete.videos, paquete.monto_videos), (4, 20000))
+        self.assertEqual(tx.return_value.create.call_args.args[2], PRECIO_PROGRESO + 40000)
+        self.assertEqual((paquete.videos, paquete.monto_videos), (4, 40000))
         self.assertTrue(CompraApoderado.objects.filter(paquete=paquete, apoderado=self.apoderado).exists())
         pagina = self.client.get(reverse('planes'), {'estudiante': self.vinculo.pk, 'profesor': self.profesor.id_profesor})
-        self.assertContains(pagina, 'data-videos="4" data-precio-videos="$20.000"')
+        self.assertContains(pagina, 'data-videos="4" data-precio-videos="$40.000"')

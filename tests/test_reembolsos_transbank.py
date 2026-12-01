@@ -25,7 +25,7 @@ class ReembolsoTests(Base):
         super().setUp()
         self.agente = crear_agente(RUT_AGENTE, Ticket.VIDEOS)
         self.ticket = abrir_reporte(self.ana.user, Ticket.VIDEOS, 'Faltan videos', 'No me los compartio.')
-        self.paquete_ana = self.paquete(videos=4)  # agregado de $20.000, $5.000 cada uno
+        self.paquete_ana = self.paquete(videos=4)  # agregado de $40.000, $10.000 cada uno
         self.paquete_ana.token_ws = 'TOKEN-PAQUETE'
         self.paquete_ana.save(update_fields=['token_ws'])
         self.tx = MagicMock()
@@ -40,13 +40,13 @@ class ReembolsoTests(Base):
     def test_devuelve_por_transbank_el_monto_del_servidor_y_queda_devuelta(self):
         devolucion = self.devolucion(2)
         self.assertTrue(reembolsos.intentar(devolucion))
-        self.tx.refund.assert_called_once_with('TOKEN-PAQUETE', 10000)
+        self.tx.refund.assert_called_once_with('TOKEN-PAQUETE', 20000)
         devolucion.refresh_from_db()
         self.assertIsNotNone(devolucion.devuelta)
         self.assertEqual(devolucion.error_reembolso, '')
         [reembolso] = devolucion.reembolsos.all()
         self.assertEqual((reembolso.token_ws, reembolso.monto, reembolso.tipo, reembolso.codigo_autorizacion),
-                         ('TOKEN-PAQUETE', 10000, 'NULLIFIED', '1234'))
+                         ('TOKEN-PAQUETE', 20000, 'NULLIFIED', '1234'))
         self.assertIsNotNone(reembolso.confirmado)
 
     def test_una_reversa_no_trae_codigo_y_tambien_cuenta(self):
@@ -64,7 +64,7 @@ class ReembolsoTests(Base):
         self.assertIsNone(devolucion.devuelta)
         self.assertIn('Periodo de anulacion excedido', devolucion.error_reembolso)
         self.assertFalse(devolucion.reembolsos.exists())  # no queda un reembolso fantasma que bloquee el reintento
-        self.assertEqual(devolucion.por_devolver, 10000)
+        self.assertEqual(devolucion.por_devolver, 20000)
 
     def test_una_anulacion_con_response_code_distinto_de_cero_es_un_rechazo(self):
         self.tx.refund.return_value = {**ANULADA, 'response_code': 311}
@@ -89,7 +89,7 @@ class ReembolsoTests(Base):
 
     def test_un_reembolso_en_curso_o_caido_a_medias_bloquea_el_reintento(self):
         devolucion = self.devolucion(2)
-        ReembolsoTransbank.objects.create(devolucion=devolucion, token_ws='TOKEN-PAQUETE', monto=10000)  # sin confirmar
+        ReembolsoTransbank.objects.create(devolucion=devolucion, token_ws='TOKEN-PAQUETE', monto=20000)  # sin confirmar
         self.assertFalse(reembolsos.intentar(devolucion))
         self.tx.refund.assert_not_called()
         self.assertIn('en curso', DevolucionVideos.objects.get(pk=devolucion.pk).error_reembolso)
@@ -102,17 +102,17 @@ class ReembolsoTests(Base):
         self.assertTrue(DevolucionVideos.objects.get(pk=devolucion.pk).error_reembolso)
 
     def test_reparte_entre_el_agregado_y_los_extra_cada_uno_en_su_transaccion(self):
-        paquete = self.paquete(videos=1)  # $5.000 en la transaccion del paquete
+        paquete = self.paquete(videos=1)  # $10.000 en la transaccion del paquete
         paquete.token_ws = 'TOKEN-P2'
         paquete.save(update_fields=['token_ws'])
-        extra = self.extra(paquete, 3)  # $13.500 en su propia transaccion
+        extra = self.extra(paquete, 3)  # $27.000 en su propia transaccion
         extra.token_ws = 'TOKEN-EXTRA'
         extra.save(update_fields=['token_ws'])
         devolucion = self.devolucion(4, paquete=paquete)  # 4 x (18.500 // 4): todo lo pagado en videos
-        self.assertEqual(devolucion.monto, 18500)
+        self.assertEqual(devolucion.monto, 37000)
         self.assertTrue(reembolsos.intentar(devolucion))
         pedidos = {llamada.args[0]: llamada.args[1] for llamada in self.tx.refund.call_args_list}
-        self.assertEqual(pedidos, {'TOKEN-EXTRA': 13500, 'TOKEN-P2': 5000})
+        self.assertEqual(pedidos, {'TOKEN-EXTRA': 27000, 'TOKEN-P2': 10000})
 
     def test_si_una_parte_falla_las_confirmadas_se_conservan_y_falta_el_resto(self):
         paquete = self.paquete(videos=1)
@@ -132,7 +132,7 @@ class ReembolsoTests(Base):
     def test_no_devuelve_mas_de_lo_que_se_pago_en_cada_transaccion(self):
         primera = self.devolucion(2)
         reembolsos.intentar(primera)
-        segunda = self.devolucion(2)  # el agregado era de 4 videos ($20.000): quedan $10.000 en esa transaccion
+        segunda = self.devolucion(2)  # el agregado era de 4 videos ($40.000): quedan $20.000 en esa transaccion
         self.assertTrue(reembolsos.intentar(segunda))
         otra = devoluciones_videos.sin_entregar(self.paquete_ana)
         self.assertEqual(otra, 0)  # ya no queda nada por entregar ni por devolver

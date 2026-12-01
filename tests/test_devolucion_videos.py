@@ -52,15 +52,15 @@ class ReglasTests(Base):
         self.assertEqual(devoluciones_videos.sin_entregar(paquete), 3)
 
     def test_el_valor_es_el_promedio_de_lo_pagado(self):
-        paquete = self.paquete(videos=1)  # $5.000
-        self.extra(paquete, 3)  # $13.500: en total $18.500 por 4 videos
-        self.assertEqual(devoluciones_videos.valor_por_video(paquete), 18500 // 4)
+        paquete = self.paquete(videos=1)  # $10.000
+        self.extra(paquete, 3)  # $27.000: en total $37.000 por 4 videos
+        self.assertEqual(devoluciones_videos.valor_por_video(paquete), 37000 // 4)
 
     def test_el_monto_lo_calcula_el_servidor(self):
         paquete = self.paquete(videos=1)
         self.extra(paquete, 3)
         devolucion = self.devolver(paquete, 2)
-        self.assertEqual((devolucion.cantidad, devolucion.monto), (2, 2 * (18500 // 4)))
+        self.assertEqual((devolucion.cantidad, devolucion.monto), (2, 2 * (37000 // 4)))
         self.assertEqual((devolucion.paquete, devolucion.ticket, devolucion.registrada_por, devolucion.devuelta),
                          (paquete, self.ticket, self.agente.user, None))
 
@@ -129,7 +129,7 @@ class ReglasTests(Base):
         self.extra(paquete, 3)
         self.compartir(paquete, 2)
         self.devolver(paquete, 2)  # quedaban 2 sin entregar
-        self.assertEqual(calcular_saldos(self.profe)['total_ganado'], 2 * (18500 // 4))
+        self.assertEqual(calcular_saldos(self.profe)['total_ganado'], 2 * (37000 // 4))
 
     def test_marcar_devuelta_es_una_sola_vez(self):
         devolucion = self.devolver(self.paquete(videos=2), 1)
@@ -150,7 +150,7 @@ class SoporteTests(Base):
         super().setUp()
         self.agente = crear_agente(RUT_AGENTE, Ticket.VIDEOS)  # el unico habilitado: se le asigna el ticket
         self.ticket = abrir_reporte(self.ana.user, Ticket.VIDEOS, 'Mi profesor no entrego los videos', 'Faltan videos.')
-        self.paquete_ana = self.paquete(videos=4)  # $20.000: $5.000 cada uno
+        self.paquete_ana = self.paquete(videos=4)  # $40.000: $10.000 cada uno
         entrar_soporte(self.client, self.agente)
 
     def pagina(self):
@@ -166,7 +166,7 @@ class SoporteTests(Base):
         pagina = self.pagina()
         self.assertContains(pagina, f'action="{self.url()}"')
         self.assertContains(pagina, '4 videos')
-        self.assertContains(pagina, '$20.000')  # los 4
+        self.assertContains(pagina, '$40.000')  # los 4
 
     def test_si_no_falta_ninguno_no_hay_formulario(self):
         self.compartir(self.paquete_ana, 4)
@@ -177,18 +177,18 @@ class SoporteTests(Base):
             respuesta = self.devolver('2')
         self.assertRedirects(respuesta, reverse('soporte_reporte', args=[self.ticket.pk]), fetch_redirect_response=False)
         [devolucion] = DevolucionVideos.objects.all()
-        self.assertEqual((devolucion.cantidad, devolucion.monto), (2, 10000))
+        self.assertEqual((devolucion.cantidad, devolucion.monto), (2, 20000))
         mensaje, pendiente = self.ticket.mensajes.order_by('id')  # "aprobamos" y, sin Transbank, "soporte te hara llegar"
         self.assertIn('Soporte te hará llegar el dinero', pendiente.texto)
         self.assertTrue(mensaje.de_soporte)
-        self.assertIn('$10.000', mensaje.texto)
+        self.assertIn('$20.000', mensaje.texto)
         [aviso] = Notificacion.objects.filter(usuario=self.profe.user)
         self.assertIn('Ana', aviso.texto)
         self.assertIn('2 videos', aviso.texto)
 
     def test_el_monto_no_lo_pone_el_navegador(self):
         self.devolver('2', monto='1', monto_devolucion='1')
-        self.assertEqual(DevolucionVideos.objects.get().monto, 10000)
+        self.assertEqual(DevolucionVideos.objects.get().monto, 20000)
 
     def test_mas_de_lo_que_falta_no_se_registra_y_se_explica(self):
         respuesta = self.client.post(self.url(), {'paquete': self.paquete_ana.pk, 'cantidad': '5'}, follow=True)
