@@ -1,6 +1,7 @@
 import datetime
 import logging
 from django.contrib import messages
+from django.db import transaction
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
 from django.utils import timezone
@@ -90,25 +91,35 @@ def regis_prof(request):
 
             genero = get_object_or_404(Genero, id_genero=genero_id)
 
+            archivo_titulo = request.FILES.get('titulo')
+
             from django.contrib.auth import get_user_model
             User = get_user_model()
-            user = User.objects.create_user(
-                username=rut,
-                rut=rut,
-                email=correo_electronico,
-                rol='profesor',
-                password=password,
-                first_name=nombre,
-                telefono=telefono,
-                direccion=direccion,
-                fecha_nacimiento=fecha_nacimiento,
-                genero=genero
-            )
+            try:
+                with transaction.atomic():
+                    user = User.objects.create_user(
+                        username=rut,
+                        rut=rut,
+                        email=correo_electronico,
+                        rol='profesor',
+                        password=password,
+                        first_name=nombre,
+                        telefono=telefono,
+                        direccion=direccion,
+                        fecha_nacimiento=fecha_nacimiento,
+                        genero=genero
+                    )
 
-            profesor = Profesor.objects.create(
-                user=user,
-                especialidad=especialidad
-            )
+                    profesor = Profesor.objects.create(
+                        user=user,
+                        especialidad=especialidad
+                    )
+                    if archivo_titulo is not None:
+                        from . import titulo
+                        titulo.subir(profesor, archivo_titulo)
+            except ValidationError as e:
+                return JsonResponse({"success": False, "campo": "titulo", "message": e.messages[0]})
+
             avisos_profesor.bienvenida(user)
 
             from django.contrib.auth import login as auth_login
@@ -117,7 +128,11 @@ def regis_prof(request):
 
             return JsonResponse({
                 "success": True,
-                "message": "Profesor registrado exitosamente. Entrando al panel..."
+                "message": (
+                    "Profesor registrado y título enviado a revisión. Entrando al panel..."
+                    if archivo_titulo is not None
+                    else "Profesor registrado exitosamente. Entrando al panel..."
+                )
             })
         except Exception:
             logger.exception("Error interno en regis_prof")
