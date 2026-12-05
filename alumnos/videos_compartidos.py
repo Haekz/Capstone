@@ -12,11 +12,11 @@ soporte entrega el archivo con archivo_respuesta(), sin las reglas del alumno.
 
 import re
 
-from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.utils import timezone
 
 from soporte.models import Ticket
-from user_profesor import videoteca
+from user_profesor import almacen_videos, videoteca
 
 from .models import Alumno, PaqueteClases
 from .models.videos import VideoCompartido
@@ -56,10 +56,18 @@ def transmitir(alumno_id, video_id, solo_habilitados=False):
 
 
 def _archivo(video_id):
-    """Redireccion al enlace firmado del archivo en R2. Quien llama ya valido el acceso."""
+    """Redireccion al enlace firmado del archivo en R2, o entrega desde MEDIA_ROOT si usa volumen local."""
     ficha = videoteca.ficha(video_id)
     if not ficha:
         raise Http404
+    ruta = almacen_videos.ruta_local(ficha.pk)
+    if ruta is not None:
+        if not ruta.is_file():
+            raise Http404
+        videoteca.registrar_vista(ficha.pk)  # actividad: si nadie lo abre en 30 dias, se borra (limpieza_videos.py)
+        respuesta = FileResponse(open(ruta, 'rb'), content_type='video/mp4')
+        respuesta['Cache-Control'] = 'no-store'
+        return respuesta
     videoteca.registrar_vista(ficha.pk)  # actividad: si nadie lo abre en 30 dias, se borra (limpieza_videos.py)
     respuesta = HttpResponseRedirect(videoteca.enlace(ficha))
     respuesta['Cache-Control'] = 'no-store'  # que el navegador vuelva a pasar por aqui: se revisa el acceso cada vez

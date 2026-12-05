@@ -8,6 +8,8 @@ proceso, creado al primer uso (seguro con los workers de Gunicorn).
 Regla: las claves nunca se escriben en logs, excepciones ni respuestas.
 """
 
+from pathlib import Path
+import shutil
 import threading
 
 import boto3
@@ -60,8 +62,14 @@ def restablecer():
     usar_cliente(None)
 
 
+def _usa_local():
+    return _cliente is None and not settings.R2_CONFIGURADO and getattr(settings, 'VIDEOS_LOCAL', False)
+
+
 def exigir_configurado():
-    """AlmacenNoConfigurado si faltan las variables R2_*. No consulta a R2: solo arma el cliente."""
+    """AlmacenNoConfigurado si faltan las variables R2_* y no hay volumen local."""
+    if _usa_local():
+        return
     _s3()
 
 
@@ -69,8 +77,25 @@ def _clave(video_id):
     return f'videos/{video_id}.mp4'
 
 
+def ruta_local(video_id):
+    """Ruta en MEDIA_ROOT si el almacenamiento usa volumen local, o None si usa R2."""
+    if not _usa_local():
+        return None
+    return Path(settings.MEDIA_ROOT) / 'videos' / f'{video_id}.mp4'
+
+
 def guardar(video_id, archivo):
-    """Sube el archivo (desde donde este su posicion actual)."""
+    """Sube el archivo a R2 o lo guarda en el volumen local (desde donde este su posicion actual)."""
+    ruta = ruta_local(video_id)
+    if ruta is not None:
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        with open(ruta, 'wb') as destino:
+            if hasattr(archivo, 'chunks'):
+                for trozo in archivo.chunks():
+                    destino.write(trozo)
+            else:
+                shutil.copyfileobj(archivo, destino)
+        return
     _s3().upload_fileobj(archivo, settings.R2_BUCKET, _clave(video_id), ExtraArgs={'ContentType': 'video/mp4'})
 
 
@@ -81,4 +106,8 @@ def enlace(video_id):
 
 
 def borrar(video_id):
+    ruta = ruta_local(video_id)
+    if ruta is not None:
+        ruta.unlink(missing_ok=True)
+        return
     _s3().delete_object(Bucket=settings.R2_BUCKET, Key=_clave(video_id))

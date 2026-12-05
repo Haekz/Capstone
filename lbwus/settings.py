@@ -215,9 +215,10 @@ R2_SECRET_ACCESS_KEY = os.environ.get('R2_SECRET_ACCESS_KEY', '').strip()
 R2_BUCKET = os.environ.get('R2_BUCKET', '').strip()
 R2_ENDPOINT = f'https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com' if R2_ACCOUNT_ID else ''
 R2_CONFIGURADO = all((R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET))
-# Venta de videos (agregado y extras): solo con R2 configurado (B2). Sin el no se cobra lo que nadie podria entregar;
-# el paquete de clases se sigue vendiendo (alumnos/videos_extra.py).
-VIDEOS_A_LA_VENTA = R2_CONFIGURADO
+VIDEOS_LOCAL = bool(os.environ.get('MEDIA_ROOT') or os.environ.get('RAILWAY_VOLUME_MOUNT_PATH')) and not R2_CONFIGURADO
+# Venta de videos (agregado y extras): con R2 o volumen local configurado (B2). Sin almacenamiento no se cobra lo que
+# nadie podria entregar; el paquete de clases se sigue vendiendo (alumnos/videos_extra.py).
+VIDEOS_A_LA_VENTA = R2_CONFIGURADO or VIDEOS_LOCAL
 
 # Puerta con clave para todo el sitio (lbwus/puerta.py). Vacia = sin puerta.
 # La clave se define solo como variable de entorno, nunca en el codigo.
