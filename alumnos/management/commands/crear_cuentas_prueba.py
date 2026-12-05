@@ -20,8 +20,11 @@ from alumnos import paquetes
 from alumnos.models import (
     Alumno, Asignatura, Clase, Especialidad, Genero, Inscripcion, PaqueteClases, Profesor, SesionClase, Tutor,
 )
+from apoderados.forms import VERSION_DECLARACION, VERSION_DECLARACION_VINCULO
+from apoderados.models import Apoderado, ClaveDelApoderado, CompraApoderado, Vinculo
 
 BUY_ORDER_PRUEBA = 'PRUEBA-SIN-PAGO-001'
+BUY_ORDER_MENOR = 'PRUEBA-MENOR-001'
 PLAN_PRUEBA = 'intensivo'
 
 
@@ -196,7 +199,106 @@ class Command(BaseCommand):
                     paquete=paquete,
                 )
 
+            # 5. Apoderado (tutor legal) y alumno menor de edad vinculado
+            u_apod, creado_apod = User.objects.get_or_create(
+                username='apoderado_prueba',
+                defaults={
+                    'rut': '14.444.444-4',
+                    'email': 'apoderado.prueba@lbwus.cl',
+                    'first_name': 'Patricia',
+                    'last_name': 'Apoderada',
+                    'rol': 'apoderado',
+                    'telefono': '955554444',
+                    'direccion': 'Santiago',
+                    'fecha_nacimiento': date(1985, 4, 12),
+                    'genero': genero,
+                },
+            )
+            if creado_apod:
+                u_apod.set_password('Apoderado1234!')
+                u_apod.save()
+
+            apoderado, _ = Apoderado.objects.get_or_create(
+                user=u_apod,
+                defaults={
+                    'estado': Apoderado.VERIFICADO,
+                    'correo_verificado': ahora,
+                    'version_declaracion': VERSION_DECLARACION,
+                    'declaracion_aceptada': ahora,
+                },
+            )
+
+            hoy = date.today()
+            try:
+                nacimiento_menor = hoy.replace(year=hoy.year - 12)
+            except ValueError:
+                nacimiento_menor = hoy.replace(year=hoy.year - 12, day=28)
+
+            u_menor, creado_menor = User.objects.get_or_create(
+                username='menor_prueba',
+                defaults={
+                    'rut': '21.111.111-1',
+                    'email': 'menor.prueba@lbwus.cl',
+                    'first_name': 'Lucas',
+                    'last_name': 'Menor',
+                    'rol': 'alumno',
+                    'telefono': '944443333',
+                    'direccion': 'Santiago',
+                    'fecha_nacimiento': nacimiento_menor,
+                    'genero': genero,
+                },
+            )
+            if creado_menor:
+                u_menor.set_password('Menor1234!')
+                u_menor.save()
+
+            menor, _ = Alumno.objects.get_or_create(
+                user=u_menor,
+                defaults={'nivel_educacion': 'basica'},
+            )
+            vinculo, _ = Vinculo.objects.get_or_create(
+                apoderado=apoderado,
+                alumno=menor,
+                defaults={
+                    'parentesco': 'madre',
+                    'estado': Vinculo.VERIFICADO,
+                    'version_declaracion': VERSION_DECLARACION_VINCULO,
+                    'declaracion_aceptada': ahora,
+                },
+            )
+            ClaveDelApoderado.objects.get_or_create(user=u_menor)
+
+            paquete_menor, _ = PaqueteClases.objects.get_or_create(
+                buy_order=BUY_ORDER_MENOR,
+                defaults={
+                    'alumno': menor,
+                    'profesor': profesor,
+                    'plan': plan.codigo,
+                    'clases': plan.clases,
+                    'tarifa': paquetes.TARIFA,
+                    'monto': paquetes.precio(plan),
+                    'dias': plan.vigencia_dias,
+                    'estado': PaqueteClases.ESTADO_ACTIVA,
+                    'fecha_fin': ahora + timedelta(days=plan.vigencia_dias),
+                },
+            )
+            CompraApoderado.objects.get_or_create(
+                paquete=paquete_menor,
+                defaults={'apoderado': apoderado, 'vinculo': vinculo},
+            )
+            if sesion_activa and not Inscripcion.objects.filter(
+                alumno=menor, clase=clase, estado=Inscripcion.ESTADO_CONFIRMADA, sesion__fecha_hora_fin__gt=ahora,
+            ).exists():
+                Inscripcion.objects.create(
+                    alumno=menor,
+                    clase=clase,
+                    sesion=sesion_activa,
+                    estado=Inscripcion.ESTADO_CONFIRMADA,
+                    paquete=paquete_menor,
+                )
+
         self.stdout.write(self.style.SUCCESS(
             f'Cuentas listas: tutor={u_tutor.username}, profesor={u_prof.username} (clase={clase.id_clase}), '
-            f'alumno={u_alum.username} (paquete={paquete.plan}, disponibles={paquete.clases_disponibles})'
+            f'alumno={u_alum.username} (paquete={paquete.plan}, disponibles={paquete.clases_disponibles}), '
+            f'apoderado={u_apod.username}, menor={u_menor.username}'
         ))

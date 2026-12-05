@@ -58,6 +58,16 @@ Profesor (habilitado, con clase de Álgebra y sesiones futuras):
 Alumno (con paquete Intensivo activo de 8 clases, sin pasar por Webpay):
 - Usuario:    alumno_prueba (o RUT: 18.888.888-8)
 - Clave:      Alumno1234!
-- Rol:        Alumno (Mayor de edad / Superior)
+- Rol:        Alumno (Mayor de edad / Superior, nombre: Franco)
+
+Apoderado / Tutor legal (verificado, con menor vinculado):
+- Usuario:    apoderado_prueba (o RUT: 14.444.444-4)
+- Clave:      Apoderado1234!
+- Rol:        Apoderado (/apoderados/)
+
+Alumno menor de edad (12 años, vinculado a apoderado_prueba y con clase activa):
+- Usuario:    menor_prueba (o RUT: 21.111.111-1)
+- Clave:      Menor1234!
+- Rol:        Alumno (Menor de edad / Básica, nombre: Lucas)
 ================================================================================
 
