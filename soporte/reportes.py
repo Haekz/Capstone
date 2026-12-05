@@ -17,6 +17,7 @@ from django.views.decorators.cache import never_cache
 from alumnos.decorators import soporte_required
 from alumnos.models import PaqueteClases, VideoCompartido
 from alumnos.portales import contexto_de_marco
+from alumnos.roles import PROFESOR, perfil_de
 
 from .forms import MensajeForm, ReporteForm, RespuestaContactoForm, RespuestaForm
 from .models import Ticket
@@ -47,10 +48,18 @@ def _contexto(ticket, form, **extra):
     return {'ticket': ticket, 'form': form, 'mensajes': ticket.mensajes.select_related('autor'), **extra}
 
 
+def _tickets_del_usuario(request):
+    filtro = Q(autor=request.user)
+    profesor = perfil_de(request.user, PROFESOR)
+    if profesor is not None:
+        filtro |= Q(profesor=profesor)
+    return Ticket.objects.filter(filtro)
+
+
 @never_cache
 @reporta_required
 def mis_tickets(request):
-    tickets = Ticket.objects.filter(autor=request.user).order_by('-creado', '-id')
+    tickets = _tickets_del_usuario(request).order_by('-creado', '-id')
     return render(request, 'soporte/mis_tickets.html',
                   {'tickets': tickets, **contexto_de_marco(request, seccion='ayuda')})
 
@@ -124,8 +133,12 @@ def _inicial_de_video(request, video_id):
 @never_cache
 @reporta_required
 def mi_ticket(request, id_ticket):
-    ticket = get_object_or_404(Ticket, pk=id_ticket, autor=request.user)
-    form = MensajeForm(request.POST or None) if ticket.estado == Ticket.ABIERTO else None
+    ticket = get_object_or_404(_tickets_del_usuario(request), pk=id_ticket)
+    form = (
+        MensajeForm(request.POST or None)
+        if ticket.estado == Ticket.ABIERTO and ticket.autor_id == request.user.pk
+        else None
+    )
     if form is not None:
         form.fields['texto'].widget.attrs['placeholder'] = 'Agrega información o responde al equipo de soporte'
     if _publicar(request, ticket, form, de_soporte=False):

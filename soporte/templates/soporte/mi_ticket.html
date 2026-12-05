@@ -23,7 +23,7 @@
             {% if titulo_en_barra %}
             {# Alumno: el asunto y los datos como fichas. El h2 (no h1) porque el h1 es el de la barra (fija, 72px: no cabe un titulo de 120 caracteres) #}
             <span class="tk-item-num">#{{ ticket.pk }}</span>
-            <h2>{{ ticket.titulo }}</h2>
+            <h2>{{ ticket.titulo|default:ticket.get_categoria_display }}</h2>
             <ul class="tk-detalle-meta" aria-label="Datos del ticket">
                 <li><span class="apod-estado tk-estado">{{ ticket.get_estado_display }}</span></li>
                 <li><span class="tk-chip tk-chip--cat">{{ ticket.get_categoria_display }}</span></li>
@@ -31,7 +31,7 @@
                 {% if ticket.estudiante %}<li><i class="bi bi-person" aria-hidden="true"></i> Sobre {{ ticket.estudiante.user.first_name }}</li>{% endif %}
             </ul>
             {% else %}
-            <h1>#{{ ticket.pk }} · {{ ticket.titulo }}</h1>
+            <h1>#{{ ticket.pk }} · {{ ticket.titulo|default:ticket.get_categoria_display }}</h1>
             <p class="perfil-prof__vacio">{{ ticket.get_categoria_display }} · {{ ticket.get_estado_display }} · abierto el {{ ticket.creado|date:"d-m-Y H:i" }}{% if ticket.estudiante %} · sobre {{ ticket.estudiante.user.first_name }}{% endif %}</p>
             {% endif %}
         </div>
@@ -49,11 +49,23 @@
             </div>
         </article>
         {% else %}
+        {% if ticket.descripcion %}
         <p><strong>Lo que nos contaste:</strong><br>{{ ticket.descripcion|linebreaksbr }}</p>
+        {% elif not ticket.autor_id %}
+        <p><strong>Detalle:</strong> Ticket automático de verificación ({{ ticket.get_categoria_display|lower }}) revisado por nuestro equipo de soporte.</p>
+        {% endif %}
         {% endif %}
         {% include 'soporte/_conversacion.html' with soporte_ve=False %}
         {% if form %}
         {% include 'soporte/_formulario_mensaje.html' %}
+        {% elif not ticket.autor_id %}
+        <p class="perfil-prof__vacio">
+            {% if ticket.estado == 'abierto' %}
+            Tu documento está en revisión por nuestro equipo de soporte. Puedes ver el resultado en tu panel docente.
+            {% else %}
+            Este ticket de verificación ya fue resuelto y cerrado por soporte.
+            {% endif %}
+        </p>
         {% else %}
         <p class="perfil-prof__vacio">Este ticket está cerrado. Si tienes otro problema, abre un ticket nuevo.</p>
         {% endif %}

@@ -6,6 +6,32 @@
                 <p class="prof-section-subtitle">Actualiza tus datos de contacto y tu especialidad docente.</p>
             </div>
 
+            <div class="prof-card" style="margin-bottom: 20px;">
+                <h2 class="prof-card-title">Estado de tu título profesional y tickets</h2>
+                <p style="margin: 0 0 12px;">
+                    Estado actual:
+                    <strong>
+                        {% if profesor.titulo_estado == 'aprobado' %}
+                            Aprobado (habilitado para impartir clases y subir videos)
+                        {% elif profesor.titulo_estado == 'en_revision' %}
+                            En revisión por soporte
+                        {% elif profesor.titulo_estado == 'rechazado' %}
+                            Rechazado{% if profesor.titulo_observacion %}: {{ profesor.titulo_observacion }}{% endif %}
+                        {% else %}
+                            Pendiente de subir
+                        {% endif %}
+                    </strong>
+                </p>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <a class="prof-form-btn" href="{% url 'mis_tickets' %}" style="width: auto; text-decoration: none;">
+                        <i class="bi bi-ticket-detailed" aria-hidden="true"></i> Ver avance de mis tickets
+                    </a>
+                    <a class="prof-form-btn prof-form-btn-accent" href="{% url 'nuevo_ticket' %}" style="width: auto; text-decoration: none;">
+                        <i class="bi bi-plus-circle" aria-hidden="true"></i> Abrir un ticket
+                    </a>
+                </div>
+            </div>
+
             <div class="prof-card">
                 <h2 class="prof-card-title">Datos de tu perfil</h2>
                 

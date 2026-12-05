@@ -144,3 +144,21 @@
     {% endif %}
 </div>
 {% endblock %}
+
+{% block cuerpo_extra %}
+{{ block.super }}
+{% if mostrar_aviso_apoderado %}
+<script src="{% static 'vendor/sweetalert2/sweetalert2.all.min.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    Swal.fire({
+        title: 'Documentación pendiente de validación',
+        text: '{% if apoderado.estado != "verificado" %}Mientras tu carnet/identidad no esté validado por soporte, puedes navegar por tu portal, pero no podrás registrar estudiantes ni contratar clases.{% else %}Tienes un vínculo con certificado de nacimiento o documento pendiente de validación por soporte. Hasta que se apruebe, no podrás contratar ni reservar clases para ese estudiante.{% endif %}',
+        icon: 'warning',
+        confirmButtonText: 'Entendido',
+        confirmButtonColor: '#a855f7'
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -53,7 +53,7 @@
                 <a class="tk-item-enlace" href="{% url 'mi_ticket' t.pk %}">
                     <span class="tk-item-num">#{{ t.pk }}</span>
                     <span class="tk-item-cuerpo">
-                        <strong class="tk-item-titulo">{{ t.titulo }}</strong>
+                        <strong class="tk-item-titulo">{{ t.titulo|default:t.get_categoria_display }}</strong>
                         <span class="tk-item-meta">
                             <span class="tk-chip tk-chip--cat">{{ t.get_categoria_display }}</span>
                             <span>Abierto el {{ t.creado|date:"d-m-Y" }}</span>
@@ -68,7 +68,7 @@
             </li>
             {% else %}
             <li>
-                <strong><a href="{% url 'mi_ticket' t.pk %}">#{{ t.pk }} · {{ t.titulo }}</a></strong> · {{ t.get_categoria_display }}<br>
+                <strong><a href="{% url 'mi_ticket' t.pk %}">#{{ t.pk }} · {{ t.titulo|default:t.get_categoria_display }}</a></strong> · {{ t.get_categoria_display }}<br>
                 <span class="apod-estado">{{ t.get_estado_display }}</span>
                 <small>· abierto el {{ t.creado|date:"d-m-Y" }}{% if t.estado == 'abierto' %}{% if t.respondido %} · respondido{% else %} · respuesta a más tardar el {{ t.vence|date:"d-m-Y H:i" }}{% endif %}{% endif %}</small>
             </li>

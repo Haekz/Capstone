@@ -170,19 +170,28 @@ def confirmar_correo(request, uidb64, token):
 def portal(request):
     apoderado = _apoderado_en_sesion(request)
     token = request.session.get(CLAVE_INVITACION)
+    vinculos = list(
+        apoderado.vinculos.select_related('alumno__user')
+        .prefetch_related('revisiones', 'compras__paquete__profesor__user')
+    )
+    pendiente_verificacion = apoderado.estado != Apoderado.VERIFICADO or any(
+        v.estado != Vinculo.VERIFICADO for v in vinculos
+    )
     return render(request, 'apoderados/portal.html', {
         'apoderado': apoderado,
         'seccion_menu': 'cuenta',
         'revision': apoderado.ultima_revision,
         'espera': _segundos_para_reenviar(request),
-        'vinculos': apoderado.vinculos.select_related('alumno__user')
-                    .prefetch_related('revisiones', 'compras__paquete__profesor__user'),
+        'vinculos': vinculos,
         'invitacion': invitacion_vigente(token) if token else None,
         'token_invitacion': token,
         'sin_carnet': SIN_CARNET,
         'sin_documento': SIN_DOCUMENTO,
         'reintento_carnet': REINTENTO_CARNET,
         'reintento_documento': REINTENTO_DOCUMENTO,
+        'mostrar_aviso_apoderado': bool(
+            request.session.pop('aviso_apoderado_pendiente', False) and pendiente_verificacion
+        ),
     })
 
 

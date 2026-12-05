@@ -83,6 +83,12 @@ def abrir_sesion_rol(request, rol, perfil):
         request.session['aviso_titulo_pendiente'] = True
     else:
         request.session.pop('aviso_titulo_pendiente', None)
+    if rol == APODERADO and (
+        perfil.estado != perfil.VERIFICADO or perfil.vinculos.exclude(estado='verificado').exists()
+    ):
+        request.session['aviso_apoderado_pendiente'] = True
+    else:
+        request.session.pop('aviso_apoderado_pendiente', None)
 
 
 def rol_en_sesion(request):
