@@ -12,7 +12,9 @@
 """
 
 from datetime import timedelta
+import threading
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.urls import reverse
@@ -115,7 +117,11 @@ def _aviso_a_quien_no_escribio(conversacion, autor):
 def _avisar(conversacion, autor):
     destinatario, texto, ruta = _aviso_a_quien_no_escribio(conversacion, autor)
     notificar(destinatario, texto, f'{ruta}?c={conversacion.pk}')
-    enviar_correo('Tienes un mensaje nuevo', PLANTILLA_CORREO, {'nombre': destinatario.first_name}, destinatario.email)
+    args_correo = ('Tienes un mensaje nuevo', PLANTILLA_CORREO, {'nombre': destinatario.first_name}, destinatario.email)
+    if settings.EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend':
+        threading.Thread(target=enviar_correo, args=args_correo, daemon=True).start()
+    else:
+        enviar_correo(*args_correo)
     campo = 'avisado_profesor' if autor.pk == conversacion.cliente_id else 'avisado_cliente'
     Conversacion.objects.filter(pk=conversacion.pk).update(**{campo: timezone.now()})
 
@@ -144,7 +150,11 @@ def enviar(autor, conversacion, texto):
     _exigir_relacion(conversacion.alumno, conversacion.profesor)
     exigir_sin_contacto(texto)
     with transaction.atomic():
+        Conversacion.objects.select_for_update().filter(pk=conversacion.pk).first()
         anterior = conversacion.mensajes.last()
+        if (anterior is not None and anterior.autor_id == autor.pk and anterior.texto == texto
+                and timezone.now() - anterior.creado <= timedelta(seconds=5)):
+            return anterior
         mensaje = Mensaje.objects.create(conversacion=conversacion, autor=autor, texto=texto)
         if _corresponde_avisar(conversacion, autor, anterior):
             transaction.on_commit(lambda: _avisar(conversacion, autor))

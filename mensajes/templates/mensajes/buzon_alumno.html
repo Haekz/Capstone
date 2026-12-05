@@ -81,7 +81,7 @@
         {% if bandeja_error %}
         <p role="alert" style="margin: 0; padding: 10px 16px; background: #fdecea; color: #8a1c1c; font-weight: 600;">{{ bandeja_error }}</p>
         {% endif %}
-        <form class="chat-input-area" id="chat-send-form" method="post" action="{% url 'mensajes_alumno_enviar' bandeja_activa.pk %}">
+        <form class="chat-input-area" id="chat-send-form" method="post" action="{% url 'mensajes_alumno_enviar' bandeja_activa.pk %}" onsubmit="if(this.dataset.enviando){return false;}this.dataset.enviando='1';var b=this.querySelector('button[type=submit]');if(b)b.disabled=true;">
             {% csrf_token %}
             <input type="text" id="chat-msg-input" name="texto" placeholder="Escribe tu consulta académica..." aria-label="Tu mensaje" required maxlength="1000" autocomplete="off">
             <button type="submit" class="btn-chat-send" aria-label="Enviar mensaje"><i class="bi bi-send-fill" aria-hidden="true"></i></button>

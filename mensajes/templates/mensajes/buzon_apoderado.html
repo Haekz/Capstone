@@ -79,7 +79,7 @@
         {% if bandeja_activa.solo_lectura %}
         <p class="perfil-prof__vacio" role="status">Esta conversación quedó solo para lectura: tu vínculo con {{ bandeja_activa.alumno.user.first_name }} ya no está activo.</p>
         {% else %}
-        <form method="post" action="{% url 'mensajes_apoderado_enviar' bandeja_activa.pk %}" class="apod-form">
+        <form method="post" action="{% url 'mensajes_apoderado_enviar' bandeja_activa.pk %}" class="apod-form" onsubmit="if(this.dataset.enviando){return false;}this.dataset.enviando='1';var b=this.querySelector('button[type=submit]');if(b)b.disabled=true;">
             {% csrf_token %}
             <label for="texto-mensaje">Tu mensaje</label>
             <input type="text" id="texto-mensaje" name="texto" required maxlength="1000" autocomplete="off">
