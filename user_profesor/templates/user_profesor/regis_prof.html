@@ -194,6 +194,8 @@
         const formData = new FormData(formRegistroProf);
         formData.append('titulo', inputTituloRegistro.files[0]);
         btnConfirmarTitulo.disabled = true;
+        const textoOriginal = btnConfirmarTitulo.textContent;
+        btnConfirmarTitulo.textContent = 'Subiendo documento...';
 
         fetch(formRegistroProf.action, {
             method: 'POST',
@@ -238,6 +240,7 @@
         })
         .finally(() => {
             btnConfirmarTitulo.disabled = false;
+            btnConfirmarTitulo.textContent = textoOriginal;
         });
     });
 </script>

@@ -63,7 +63,7 @@ def preparar(archivo):
     if archivo.read(5) == b'%PDF-':
         archivo.seek(0)
         original = archivo.read()
-        _pdf_a_imagen(original)  # se abre, sin contrasena, de 1 a 3 paginas y se puede dibujar
+        _validar_pdf(original)  # valida estructura, sin contrasena y 1-3 paginas sin renderizar bitmaps
         return _cifrador().encrypt(original), 'PDF'
     archivo.seek(0)
     try:
@@ -91,6 +91,37 @@ def descifrar(contenido):
     return _cifrador().decrypt(bytes(contenido))  # PostgreSQL entrega un memoryview
 
 
+def _escalas_pdf(pdf):
+    """Valida paginas (1..MAX_PAGINAS) y devuelve la escala de render de cada una."""
+    if not 1 <= len(pdf) <= MAX_PAGINAS:
+        raise ValidationError(ERROR_PDF_PAGINAS)
+    escalas = []
+    for numero in range(len(pdf)):
+        ancho, alto = pdf[numero].get_size()  # en puntos; la escala acota los pixeles en ambos lados
+        if ancho <= 0 or alto <= 0:
+            raise ValidationError(ERROR_FORMATO)
+        escala = min(ANCHO_PAGINA / ancho, LADO_MAXIMO / alto)
+        if escala <= 0 or ancho * escala < 1 or alto * escala < 1:
+            raise ValidationError(ERROR_FORMATO)
+        escalas.append(escala)
+    return escalas
+
+
+def _validar_pdf(original):
+    """Valida que el PDF abra sin contrasena y cumpla el limite de paginas, sin rasterizar."""
+    with _PDFIUM_LOCK:
+        try:
+            pdf = pdfium.PdfDocument(original)
+        except pdfium.PdfiumError as error:
+            raise ValidationError(ERROR_PDF_CLAVE if error.err_code == pdfium_raw.FPDF_ERR_PASSWORD else ERROR_FORMATO)
+        try:
+            _escalas_pdf(pdf)
+        except (pdfium.PdfiumError, ValueError, ZeroDivisionError):
+            raise ValidationError(ERROR_FORMATO)
+        finally:
+            pdf.close()
+
+
 def _pdf_a_imagen(original):
     """Las paginas del PDF, una bajo otra, en una sola imagen RGB. Lanza ValidationError."""
     with _PDFIUM_LOCK:
@@ -99,17 +130,8 @@ def _pdf_a_imagen(original):
         except pdfium.PdfiumError as error:
             raise ValidationError(ERROR_PDF_CLAVE if error.err_code == pdfium_raw.FPDF_ERR_PASSWORD else ERROR_FORMATO)
         try:
-            if not 1 <= len(pdf) <= MAX_PAGINAS:
-                raise ValidationError(ERROR_PDF_PAGINAS)
-            paginas = []
-            for numero in range(len(pdf)):
-                ancho, alto = pdf[numero].get_size()  # en puntos; la escala acota los pixeles en ambos lados
-                if ancho <= 0 or alto <= 0:
-                    raise ValidationError(ERROR_FORMATO)
-                escala = min(ANCHO_PAGINA / ancho, LADO_MAXIMO / alto)
-                if escala <= 0 or ancho * escala < 1 or alto * escala < 1:
-                    raise ValidationError(ERROR_FORMATO)
-                paginas.append(pdf[numero].render(scale=escala).to_pil().convert('RGB'))
+            escalas = _escalas_pdf(pdf)
+            paginas = [pdf[i].render(scale=escala).to_pil().convert('RGB') for i, escala in enumerate(escalas)]
         except (pdfium.PdfiumError, ValueError, ZeroDivisionError):
             raise ValidationError(ERROR_FORMATO)
         finally:
