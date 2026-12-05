@@ -6,10 +6,16 @@
             <h1 class="prof-section-title">Videos de apoyo</h1>
             <p class="prof-section-subtitle">Sube videos MP4 de hasta 30 minutos por cada materia que enseñas. Pronto podrás compartirlos con los alumnos que contraten el agregado de videos.</p>
         </div>
-        <button class="prof-form-btn prof-form-btn-accent" onclick="openUploadModal()" style="width: auto; padding: 10px 20px;">
+        <button class="prof-form-btn prof-form-btn-accent" onclick="openUploadModal()" style="width: auto; padding: 10px 20px;"{% if not profesor.puede_hacer_clases %} disabled aria-disabled="true" title="Disponible cuando tu título sea validado"{% endif %}>
             <i class="bi bi-plus-lg"></i> Subir video
         </button>
     </div>
+
+    {% if not profesor.puede_hacer_clases %}
+    <div class="prof-card" role="status" style="border-left: 4px solid #f59e0b;">
+        <p style="margin: 0; font-weight: 600;">Tu título aún no ha sido validado. Puedes explorar esta sección, pero podrás subir videos una vez que soporte apruebe tu título.</p>
+    </div>
+    {% endif %}
 
     <!-- esta parte es de la tarjeta con el total de videos del profe -->
     <div class="profe-cursos-stats">

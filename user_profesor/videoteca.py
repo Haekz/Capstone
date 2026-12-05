@@ -95,6 +95,8 @@ def materias(profesor_id):
 
 def subir(profesor_id, asignatura, titulo, archivo):
     """Guarda el video y devuelve su id. ValidationError con el motivo si no cumple las reglas."""
+    if not Profesor.objects.filter(pk=profesor_id, titulo_estado=Profesor.TITULO_APROBADO).exists():
+        raise ValidationError('Tu título aún no ha sido validado. Podrás subir videos una vez que soporte apruebe tu título.')
     titulo = (titulo or '').strip()
     if not TITULO_MIN <= len(titulo) <= TITULO_MAX:
         raise ValidationError(f'El título debe tener entre {TITULO_MIN} y {TITULO_MAX} caracteres.')

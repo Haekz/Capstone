@@ -79,6 +79,10 @@ def abrir_sesion_rol(request, rol, perfil):
     for otro in ROLES:
         request.session.pop(otro.clave_sesion, None)
     request.session[rol.clave_sesion] = getattr(perfil, rol.campo_id)
+    if rol == PROFESOR and not perfil.puede_hacer_clases:
+        request.session['aviso_titulo_pendiente'] = True
+    else:
+        request.session.pop('aviso_titulo_pendiente', None)
 
 
 def rol_en_sesion(request):

@@ -241,6 +241,9 @@ def panel_profesor(request):
         **mensajes_panel.contexto_profesor(profesor, request.GET.get('c')),  # Buzon (mensajes/panel.py)
         **especializaciones.contexto_panel(profesor),  # Mis especializaciones, en Inicio
         'asignaturas_videos': videoteca.materias(profesor.pk),
+        'mostrar_aviso_titulo': bool(
+            request.session.pop('aviso_titulo_pendiente', False) and not profesor.puede_hacer_clases
+        ),
     }
     return render(request, 'user_profesor/panel_profesor.html', context)
 

@@ -15,7 +15,7 @@ from django.db import DatabaseError
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 
-from alumnos.models import Asignatura, Video
+from alumnos.models import Asignatura, Profesor, Video
 from supresiones import datos_propios
 from tests.test_paquetes import RUT_ANA, RUT_OTRO, RUT_PROFE, RUT_SIN_TITULO, Escenario
 from tests.videos_base import VideosTestCase
@@ -157,6 +157,10 @@ class VideotecaTests(VideosTestCase, Escenario):
         nombres = [a['nombre'] for a in datos['asignaturas']]
         self.assertIn('Algebra', nombres)
         self.assertIn('Historia', nombres)
+        bloqueado = self.subir(asignatura=historia.id)
+        self.assertFalse(bloqueado['success'])
+        self.assertIn('título', bloqueado['message'])
+        Profesor.objects.filter(pk=self.sin_titulo.pk).update(titulo_estado=Profesor.TITULO_APROBADO)
         self.assertTrue(self.subir(asignatura=historia.id)['success'])
         self.assertFalse(self.subir(asignatura=999999)['success'])
 

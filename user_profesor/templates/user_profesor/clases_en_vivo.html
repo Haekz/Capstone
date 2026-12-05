@@ -8,6 +8,12 @@
     <div class="prof-card">
         <h2 class="prof-card-title">Tus clases activas</h2>
 
+        {% if not profesor.puede_hacer_clases %}
+        <p role="status" style="margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; border-left: 4px solid #f59e0b; font-weight: 600;">
+            Tu título profesional aún no está validado. Puedes recorrer esta vista, pero no podrás iniciar ni impartir clases en vivo hasta que soporte lo apruebe.
+        </p>
+        {% endif %}
+
         {% if clases %}
             <div class="stream-grid">
             {% for c in clases %}
@@ -17,9 +23,15 @@
                         <span class="stream-modalidad">{{ c.modalidad }}</span>
                     </div>
                     <h3 class="stream-card-titulo">{{ c.asignatura.nombre }}</h3>
+                    {% if profesor.puede_hacer_clases %}
                     <a href="{% url 'sala_virtual' c.id_clase %}" target="_blank" rel="noopener" class="stream-entrar">
                         <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Entrar a la sala
                     </a>
+                    {% else %}
+                    <span class="stream-entrar" aria-disabled="true" style="opacity: 0.55; cursor: not-allowed;">
+                        <i class="bi bi-lock" aria-hidden="true"></i> Disponible tras validar título
+                    </span>
+                    {% endif %}
                 </article>
             {% endfor %}
             </div>

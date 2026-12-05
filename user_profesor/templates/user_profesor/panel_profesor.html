@@ -106,6 +106,8 @@ input:checked + .slider:before {
 {% block extra_js %}
 {# SweetAlert2 ya lo carga base_admin, justo antes de este bloque #}
 <script>
+    const PROFESOR_HABILITADO = {{ profesor.puede_hacer_clases|yesno:"true,false" }};
+
     // esta parte es de la función que cambia qué sección se ve en el panel según el menú que elegiste
     function switchSection(sectionId) {
         document.querySelectorAll('.nav-item[data-seccion]').forEach(item => item.classList.remove('active'));
@@ -143,6 +145,15 @@ input:checked + .slider:before {
         if (new URLSearchParams(window.location.search).has('c')) {
             switchSection('buzon');
         }
+        {% if mostrar_aviso_titulo %}
+        Swal.fire({
+            title: 'Título pendiente de validación',
+            text: 'Mientras tu título profesional no esté validado por soporte, puedes navegar por tu panel, pero no podrás impartir clases ni subir videos.',
+            icon: 'warning',
+            confirmButtonText: 'Entendido',
+            confirmButtonColor: '#a855f7'
+        });
+        {% endif %}
     });
 
     // esta parte es del envío del formulario de actualización de perfil, no recarga la página
@@ -366,6 +377,15 @@ input:checked + .slider:before {
 
     // esta parte es para abrir y cerrar el modal de carga de videos
     function openUploadModal() {
+        if (!PROFESOR_HABILITADO) {
+            Swal.fire({
+                title: 'Título pendiente de validación',
+                text: 'Podrás subir videos una vez que soporte apruebe tu título profesional.',
+                icon: 'info',
+                confirmButtonColor: '#a855f7'
+            });
+            return;
+        }
         const modal = document.getElementById('profe-upload-modal');
         if (modal) modal.classList.add('open');
     }
