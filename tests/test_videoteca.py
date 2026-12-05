@@ -12,9 +12,10 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 
+from alumnos.models import Asignatura
 from comunidad import mongo
 from comunidad.tests.base import GridFsTestCase
-from tests.test_paquetes import RUT_ANA, RUT_OTRO, RUT_PROFE, Escenario
+from tests.test_paquetes import RUT_ANA, RUT_OTRO, RUT_PROFE, RUT_SIN_TITULO, Escenario
 from user_profesor import videoteca
 
 
@@ -104,6 +105,16 @@ class VideotecaTests(GridFsTestCase, Escenario):
         datos = self.listar()
         self.assertFalse(datos['disponible'])
         self.assertFalse(self.subir()['disponible'])
+
+    def test_profesor_sin_clases_usa_catalogo_de_asignaturas(self):
+        historia = Asignatura.objects.create(nombre='Historia')
+        self.entrar(RUT_SIN_TITULO)
+        datos = self.listar()
+        nombres = [a['nombre'] for a in datos['asignaturas']]
+        self.assertIn('Algebra', nombres)
+        self.assertIn('Historia', nombres)
+        self.assertTrue(self.subir(asignatura=historia.id_asignatura)['success'])
+        self.assertFalse(self.subir(asignatura=999999)['success'])
 
     def test_la_pestana_ya_no_trae_datos_inventados_ni_la_variable_que_faltaba(self):
         pagina = self.client.get(reverse('panel_profesor')).content.decode()

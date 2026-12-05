@@ -285,9 +285,13 @@ input:checked + .slider:before {
         .then(data => {
             gridEl.innerHTML = '';
             if (!data.disponible) { avisoVideos(data.message); return; }
-            document.getElementById('upload-course').innerHTML = data.asignaturas
+            const courseSelect = document.getElementById('upload-course');
+            const optionsHtml = data.asignaturas
                 .map(a => `<option value="${Number(a.id)}">${escaparHtml(a.nombre)}</option>`).join('');
-            avisoVideos(!data.asignaturas.length ? 'Para subir videos necesitas tener al menos una materia en tus clases.'
+            courseSelect.innerHTML = data.asignaturas.length > 1
+                ? `<option value="" disabled selected>Selecciona una materia...</option>${optionsHtml}`
+                : optionsHtml;
+            avisoVideos(!data.asignaturas.length ? 'No hay materias disponibles en el catálogo para subir videos.'
                         : (data.videos.length ? '' : 'Todavía no has subido videos.'));
             const counterEl = document.getElementById('profe-stat-videos-count');
             if (counterEl) counterEl.innerText = `${data.videos.length} ${data.videos.length === 1 ? 'video' : 'videos'}`;
