@@ -74,3 +74,16 @@
         </div>
     </div>
 </div>
+
+<!-- reproductor de video para que el profesor pueda previsualizar sus propios videos -->
+<div class="custom-modal-overlay" id="profe-player-modal">
+    <div class="custom-modal-card" style="max-width: 720px; padding: 25px;">
+        <div class="custom-modal-header">
+            <h3 class="upload-titulo" id="profe-player-title">Reproducir video</h3>
+            <button class="close-modal-btn" onclick="closePlayerModal()" aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+        <div class="custom-modal-body" style="padding-top: 15px;">
+            <video id="profe-video-player" controls playsinline style="width: 100%; max-height: 70vh; border-radius: 8px; background: #000;"></video>
+        </div>
+    </div>
+</div>

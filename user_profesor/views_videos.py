@@ -4,12 +4,12 @@ Si R2 no está configurado o no responde, contestan {'disponible': False} y el p
 """
 
 from django.core.exceptions import ValidationError
-from django.http import JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.views.decorators.http import require_GET, require_POST
 
-from alumnos.decorators import profesor_required_json
+from alumnos.decorators import profesor_required, profesor_required_json
 
-from . import entregas, videoteca
+from . import almacen_videos, entregas, videoteca
 
 
 def _no_disponible():
@@ -67,3 +67,24 @@ def eliminar_video(request, video_id):
     if not borrado:
         return JsonResponse({'success': False, 'disponible': True, 'message': 'No encontramos ese video en tu biblioteca.'})
     return JsonResponse({'success': True, 'disponible': True, 'message': 'Video eliminado.'})
+
+
+@require_GET
+@profesor_required
+def ver_video_profesor(request, video_id):
+    try:
+        ficha = videoteca.ficha(video_id)
+        if not ficha or ficha.profesor_id != request.session['profesor_id']:
+            raise Http404
+        ruta = almacen_videos.ruta_local(ficha.pk)
+        if ruta is not None:
+            if not ruta.is_file():
+                raise Http404
+            respuesta = FileResponse(open(ruta, 'rb'), content_type='video/mp4')
+            respuesta['Cache-Control'] = 'no-store'
+            return respuesta
+        respuesta = HttpResponseRedirect(videoteca.enlace(ficha))
+        respuesta['Cache-Control'] = 'no-store'
+        return respuesta
+    except videoteca.ERRORES:
+        return HttpResponse(status=503)
