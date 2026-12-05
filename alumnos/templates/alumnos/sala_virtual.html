@@ -36,7 +36,9 @@
 
     .video-container {
         width: 100%;
-        aspect-ratio: 16 / 9;
+        height: calc(100vh - var(--header-height, 70px) - 44px);
+        min-height: 520px;
+        flex-shrink: 0;
         background: #000;
         border-radius: 12px;
         overflow: hidden;
@@ -48,10 +50,12 @@
         flex-direction: column;
     }
 
-    #jitsi-iframe {
-        width: 100%;
-        height: 100%;
+    #jitsi-iframe,
+    #meet-container iframe {
+        width: 100% !important;
+        height: 100% !important;
         border: none;
+        display: block;
     }
 
     .class-info {
@@ -104,7 +108,8 @@
     }
 
     .live-sidebar {
-        width: 380px;
+        width: 280px;
+        flex-shrink: 0;
         background: var(--bg-panel);
         border-left: 1px solid var(--border-color);
         display: flex;
@@ -232,6 +237,27 @@
     }
     .btn-iniciar-directo:hover {
         background: #dc2626;
+    }
+
+    @media (max-width: 1024px) {
+        .live-layout {
+            flex-direction: column;
+            height: auto;
+            overflow: visible;
+        }
+        .live-main {
+            padding: 12px;
+            overflow: visible;
+        }
+        .video-container {
+            height: 70vh;
+            min-height: 420px;
+        }
+        .live-sidebar {
+            width: 100%;
+            border-left: none;
+            border-top: 1px solid var(--border-color);
+        }
     }
 </style>
 
