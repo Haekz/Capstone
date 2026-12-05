@@ -113,7 +113,7 @@ class VideotecaTests(GridFsTestCase, Escenario):
         nombres = [a['nombre'] for a in datos['asignaturas']]
         self.assertIn('Algebra', nombres)
         self.assertIn('Historia', nombres)
-        self.assertTrue(self.subir(asignatura=historia.id_asignatura)['success'])
+        self.assertTrue(self.subir(asignatura=historia.id)['success'])
         self.assertFalse(self.subir(asignatura=999999)['success'])
 
     def test_la_pestana_ya_no_trae_datos_inventados_ni_la_variable_que_faltaba(self):

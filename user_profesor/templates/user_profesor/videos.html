@@ -54,7 +54,14 @@
                 </div>
                 <div class="prof-form-group">
                     <label class="prof-form-label" for="upload-course">Materia</label>
-                    <select class="prof-form-select" id="upload-course" name="asignatura" required></select>
+                    <select class="prof-form-select" id="upload-course" name="asignatura" required>
+                        {% if asignaturas_videos|length > 1 %}
+                        <option value="" disabled selected>Selecciona una materia...</option>
+                        {% endif %}
+                        {% for a in asignaturas_videos %}
+                        <option value="{{ a.id }}">{{ a.nombre }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
                 <div class="prof-form-group">
                     <label class="prof-form-label" for="upload-file">Archivo de video (.mp4)</label>

@@ -14,7 +14,7 @@ from alumnos.utils import formato_clp, validar_rut_chileno, usuario_existe
 from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404
 from django.views.decorators.http import require_POST
-from . import cambio_cuenta, detalle_liquidaciones, especializaciones, foto
+from . import cambio_cuenta, detalle_liquidaciones, especializaciones, foto, videoteca
 from . import inicio as inicio_panel
 from .saldos import calcular_saldos  # noqa: F401  (metricas, supresiones y pruebas lo importan desde aqui)
 from alumnos import avisos_profesor, catalogos, liquidacion, paquetes
@@ -225,6 +225,7 @@ def panel_profesor(request):
         **observaciones_panel.contexto_profesor(profesor),  # sus clases realizadas, en la misma seccion
         **mensajes_panel.contexto_profesor(profesor, request.GET.get('c')),  # Buzon (mensajes/panel.py)
         **especializaciones.contexto_panel(profesor),  # Mis especializaciones, en Inicio
+        'asignaturas_videos': videoteca.materias(profesor.pk),
     }
     return render(request, 'user_profesor/panel_profesor.html', context)
 
