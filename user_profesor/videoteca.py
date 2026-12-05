@@ -86,8 +86,11 @@ def _fichas():
 
 
 def materias(profesor_id):
-    """Las materias que enseña: las de sus clases, sin repetir."""
-    return list(Asignatura.objects.filter(clase__profesor_id=profesor_id).distinct().order_by('nombre').values('id', 'nombre'))
+    """Las materias que enseña (sus clases); si aún no tiene clases, el catálogo completo."""
+    propias = list(Asignatura.objects.filter(clase__profesor_id=profesor_id).distinct().order_by('nombre').values('id', 'nombre'))
+    if propias:
+        return propias
+    return list(Asignatura.objects.order_by('nombre').values('id', 'nombre'))
 
 
 def subir(profesor_id, asignatura, titulo, archivo):
@@ -96,8 +99,14 @@ def subir(profesor_id, asignatura, titulo, archivo):
     if not TITULO_MIN <= len(titulo) <= TITULO_MAX:
         raise ValidationError(f'El título debe tener entre {TITULO_MIN} y {TITULO_MAX} caracteres.')
     asignatura = str(asignatura or '')
-    if not asignatura.isdigit() or not Clase.objects.filter(profesor_id=profesor_id, asignatura_id=asignatura).exists():
-        raise ValidationError('Solo puedes subir videos de las materias que enseñas.')
+    if not asignatura.isdigit():
+        raise ValidationError('Elige una materia válida.')
+    tiene_clases = Clase.objects.filter(profesor_id=profesor_id).exists()
+    valida = (Clase.objects.filter(profesor_id=profesor_id, asignatura_id=asignatura).exists()
+              if tiene_clases else Asignatura.objects.filter(pk=asignatura).exists())
+    if not valida:
+        raise ValidationError('Solo puedes subir videos de las materias que enseñas.' if tiene_clases
+                              else 'La materia seleccionada no existe.')
     if not archivo:
         raise ValidationError('Elige un archivo de video MP4.')
     if archivo.size > TAMANO_MAX_MB * 1024 * 1024:
