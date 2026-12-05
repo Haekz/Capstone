@@ -4,7 +4,7 @@ Si R2 no está configurado o no responde, contestan {'disponible': False} y el p
 """
 
 from django.core.exceptions import ValidationError
-from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.views.decorators.http import require_GET, require_POST
 
 from alumnos.decorators import profesor_required, profesor_required_json
@@ -80,9 +80,7 @@ def ver_video_profesor(request, video_id):
         if ruta is not None:
             if not ruta.is_file():
                 raise Http404
-            respuesta = FileResponse(open(ruta, 'rb'), content_type='video/mp4')
-            respuesta['Cache-Control'] = 'no-store'
-            return respuesta
+            return almacen_videos.responder_archivo_local(request, ruta)
         respuesta = HttpResponseRedirect(videoteca.enlace(ficha))
         respuesta['Cache-Control'] = 'no-store'
         return respuesta

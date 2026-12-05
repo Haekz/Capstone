@@ -12,7 +12,7 @@ soporte entrega el archivo con archivo_respuesta(), sin las reglas del alumno.
 
 import re
 
-from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.utils import timezone
 
 from soporte.models import Ticket
@@ -82,7 +82,7 @@ def habilitar(alumno_id, video_id, habilitado):
         raise Http404
 
 
-def transmitir(alumno_id, video_id, solo_habilitados=False):
+def transmitir(alumno_id, video_id, solo_habilitados=False, request=None):
     """Redireccion al video si es del alumno y esta vigente; Http404 si no."""
     tiene_compartido = _compartidos(alumno_id, solo_habilitados).filter(video_id=video_id).exists()
     tiene_plan = (
@@ -94,10 +94,10 @@ def transmitir(alumno_id, video_id, solo_habilitados=False):
     )
     if not (tiene_compartido or tiene_plan):
         raise Http404
-    return _archivo(video_id)
+    return _archivo(video_id, request=request)
 
 
-def _archivo(video_id):
+def _archivo(video_id, request=None):
     """Redireccion al enlace firmado del archivo en R2, o entrega desde MEDIA_ROOT si usa volumen local."""
     ficha = videoteca.ficha(video_id)
     if not ficha:
@@ -107,9 +107,7 @@ def _archivo(video_id):
         if not ruta.is_file():
             raise Http404
         videoteca.registrar_vista(ficha.pk)  # actividad: si nadie lo abre en 30 dias, se borra (limpieza_videos.py)
-        respuesta = FileResponse(open(ruta, 'rb'), content_type='video/mp4')
-        respuesta['Cache-Control'] = 'no-store'
-        return respuesta
+        return almacen_videos.responder_archivo_local(request, ruta)
     videoteca.registrar_vista(ficha.pk)  # actividad: si nadie lo abre en 30 dias, se borra (limpieza_videos.py)
     respuesta = HttpResponseRedirect(videoteca.enlace(ficha))
     respuesta['Cache-Control'] = 'no-store'  # que el navegador vuelva a pasar por aqui: se revisa el acceso cada vez
@@ -130,10 +128,10 @@ def lista_json(alumno_id, solo_habilitados=False):
                              'message': 'Los videos no están disponibles por ahora. Intenta más tarde.'})
 
 
-def video_respuesta(alumno_id, video_id, solo_habilitados=False):
+def video_respuesta(alumno_id, video_id, solo_habilitados=False, request=None):
     """transmitir() con los videos no disponibles (R2) convertido en 503."""
     try:
-        return transmitir(alumno_id, video_id, solo_habilitados)
+        return transmitir(alumno_id, video_id, solo_habilitados, request=request)
     except videoteca.ERRORES:
         return HttpResponse(status=503)
 

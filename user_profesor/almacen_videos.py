@@ -9,6 +9,7 @@ Regla: las claves nunca se escriben en logs, excepciones ni respuestas.
 """
 
 from pathlib import Path
+import re
 import shutil
 import threading
 
@@ -16,6 +17,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from django.conf import settings
+from django.http import HttpResponse, StreamingHttpResponse
 
 # Un video dura hasta 30 minutos: el enlace alcanza para verlo entero con pausas. Si vence igual, el reproductor
 # pide otro a la web (videos_apoyo.html) y sigue desde el mismo segundo.
@@ -111,3 +113,74 @@ def borrar(video_id):
         ruta.unlink(missing_ok=True)
         return
     _s3().delete_object(Bucket=settings.R2_BUCKET, Key=_clave(video_id))
+
+
+_TROZO_VIDEO = 256 * 1024
+_RANGO_RE = re.compile(r'^bytes=(\d*)-(\d*)$')
+
+
+def _rango_bytes(cabecera, total):
+    """Parsea la cabecera Range: bytes=... y devuelve (desde, hasta), o None si pide todo.
+    Lanza ValueError si el rango pedido esta fuera del archivo (416)."""
+    if not cabecera or total <= 0:
+        return None
+    pedido = _RANGO_RE.match(cabecera.strip())
+    if not pedido or (not pedido.group(1) and not pedido.group(2)):
+        return None
+    inicio, fin = pedido.groups()
+    if not inicio:  # bytes=-N: los ultimos N bytes
+        cantidad = int(fin)
+        if cantidad == 0:
+            raise ValueError
+        return max(total - cantidad, 0), total - 1
+    desde = int(inicio)
+    if fin and int(fin) < desde:
+        return None
+    if desde >= total:
+        raise ValueError
+    return desde, min(int(fin), total - 1) if fin else total - 1
+
+
+def _trozos_archivo(ruta, desde, hasta):
+    lector = open(ruta, 'rb')
+    try:
+        lector.seek(desde)
+        restante = hasta - desde + 1
+        while restante > 0:
+            dato = lector.read(min(_TROZO_VIDEO, restante))
+            if not dato:
+                break
+            restante -= len(dato)
+            yield dato
+    finally:
+        lector.close()
+
+
+def responder_archivo_local(request, ruta):
+    """Entrega un MP4 desde disco soportando HTTP Range (206 Partial Content) para poder adelantar y retroceder."""
+    total = ruta.stat().st_size
+    if total == 0:
+        respuesta = HttpResponse(b'', content_type='video/mp4')
+        respuesta['Content-Length'] = '0'
+        respuesta['Accept-Ranges'] = 'bytes'
+        respuesta['Cache-Control'] = 'no-store'
+        return respuesta
+    cabecera = request.headers.get('Range') if request is not None else None
+    try:
+        tramo = _rango_bytes(cabecera, total)
+    except ValueError:
+        respuesta = HttpResponse(status=416)
+        respuesta['Content-Range'] = f'bytes */{total}'
+        return respuesta
+    desde, hasta = tramo or (0, total - 1)
+    respuesta = StreamingHttpResponse(
+        _trozos_archivo(ruta, desde, hasta),
+        status=206 if tramo else 200,
+        content_type='video/mp4',
+    )
+    respuesta['Content-Length'] = str(hasta - desde + 1)
+    respuesta['Accept-Ranges'] = 'bytes'
+    respuesta['Cache-Control'] = 'no-store'
+    if tramo:
+        respuesta['Content-Range'] = f'bytes {desde}-{hasta}/{total}'
+    return respuesta
