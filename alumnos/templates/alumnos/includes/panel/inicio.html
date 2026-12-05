@@ -32,6 +32,32 @@
                             <button type="button" class="tarjeta-clases" id="ap-tarjeta-clases" hidden></button>
                         </div>
 
+                        {% if clases_en_vivo %}
+                        <div class="classes-subsection ap-mb-20" aria-label="Clases en vivo ahora">
+                            <h3 class="subsection-title"><i class="bi bi-broadcast"></i> Clases en vivo ahora</h3>
+                            <div class="classes-grid">
+                                {% for c in clases_en_vivo %}
+                                <div class="class-item-card">
+                                    <div class="class-card-header">
+                                        {% if c.profesor.especialidad %}<span class="class-badge">{{ c.profesor.especialidad }}</span>{% endif %}
+                                        <span class="class-status-badge class-status-badge--enrolled">EN VIVO</span>
+                                    </div>
+                                    <div class="class-card-body">
+                                        <h4>{{ c.asignatura.nombre }}</h4>
+                                        <p class="class-teacher-type"><i class="bi bi-person-workspace"></i> Prof. {{ c.profesor.user.first_name }}</p>
+                                        {% if c.temas_vivo %}<p class="class-teacher-type">{{ c.temas_vivo }}</p>{% endif %}
+                                    </div>
+                                    <div class="ap-class-actions">
+                                        <a class="btn-join-class ap-flex-1" href="{% url 'sala_virtual' c.id_clase %}" style="display:flex; justify-content:center; align-items:center; text-decoration:none;">
+                                            <i class="bi bi-camera-video-fill"></i> Entrar a la videollamada
+                                        </a>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+
                         <!-- Stats Widgets -->
                         <div class="stats-grid">
                             <div class="stat-card" data-ir="inscritas" role="button" tabindex="0" aria-label="Ver mis clases agendadas">

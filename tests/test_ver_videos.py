@@ -33,13 +33,15 @@ class Base(VideosTestCase, Escenario):
         self.contenido = mp4(1500)
         self.video = self.subir('Factorización', self.contenido)
 
-    def subir(self, titulo, contenido=None):
-        return videoteca.subir(self.profe.id_profesor, self.clase.asignatura_id, titulo,
+    def subir(self, titulo, contenido=None, profesor=None, asignatura_id=None):
+        prof = profesor or self.profe
+        asig = asignatura_id or self.clase.asignatura_id
+        return videoteca.subir(prof.id_profesor, asig, titulo,
                                archivo(contenido=contenido if contenido is not None else mp4(1500)))
 
-    def compartir(self, alumno, video=None, dias_restantes=60, estado=PaqueteClases.ESTADO_ACTIVA):
+    def compartir(self, alumno, video=None, dias_restantes=60, estado=PaqueteClases.ESTADO_ACTIVA, profesor=None):
         paquete = PaqueteClases.objects.create(
-            alumno=alumno, profesor=self.profe, plan='progreso', clases=4, tarifa=15000, monto=59000, videos=4,
+            alumno=alumno, profesor=profesor or self.profe, plan='progreso', clases=4, tarifa=15000, monto=59000, videos=4,
             monto_videos=20000, dias=60, buy_order=f'PQ{PaqueteClases.objects.count():024d}', estado=estado,
             fecha_fin=timezone.now() + timedelta(days=dias_restantes))
         VideoCompartido.objects.create(paquete=paquete, video_id=video or self.video)
@@ -69,13 +71,21 @@ class VerVideosDelAlumnoTests(Base):
         return self.client.get(reverse('ver_video', args=[video or self.video]), **extra)
 
     def test_lista_solo_lo_que_le_compartieron_con_los_datos_para_mostrar(self):
-        self.compartir(self.beto, self.subir('Solo de Beto'))
-        self.compartir(self.ana, self.subir('Vencido'), dias_restantes=-1)
-        self.compartir(self.ana, self.subir('Pendiente'), estado=PaqueteClases.ESTADO_PENDIENTE)
+        otro_video = self.subir('Solo de Beto', profesor=self.otro, asignatura_id=self.clase_otro.asignatura_id)
+        self.compartir(self.beto, otro_video, profesor=self.otro)
+        vencido = self.subir('Vencido', profesor=self.otro, asignatura_id=self.clase_otro.asignatura_id)
+        self.compartir(self.ana, vencido, dias_restantes=-1, profesor=self.otro)
+        pendiente = self.subir('Pendiente', profesor=self.otro, asignatura_id=self.clase_otro.asignatura_id)
+        self.compartir(self.ana, pendiente, estado=PaqueteClases.ESTADO_PENDIENTE, profesor=self.otro)
+        publicado = self.subir('Publicado por mi profe')
         datos = self.client.get(reverse('videos_alumno')).json()
         self.assertTrue(datos['disponible'])
-        self.assertEqual(datos['videos'], [{'id': self.video, 'titulo': 'Factorización', 'asignatura': 'Algebra',
-                                            'duracion': '25:00', 'profesor': self.profe.nombre, 'habilitado': False}])
+        self.assertEqual(datos['videos'], [
+            {'id': self.video, 'titulo': 'Factorización', 'asignatura': 'Algebra',
+             'duracion': '25:00', 'profesor': self.profe.nombre, 'habilitado': False},
+            {'id': publicado, 'titulo': 'Publicado por mi profe', 'asignatura': 'Algebra',
+             'duracion': '25:00', 'profesor': self.profe.nombre, 'habilitado': False},
+        ])
 
     def test_un_video_retirado_por_soporte_ya_no_se_ve(self):
         """Fase 5d (decidido 09-nov): soporte lo retiro por un reclamo."""
@@ -94,7 +104,10 @@ class VerVideosDelAlumnoTests(Base):
         self.assertVaAR2(self.ver())
 
     def test_nadie_mas_lo_ve(self):
-        self.assertEqual(self.ver(self.subir('No compartido')).status_code, 404)  # existe, pero no es de ella
+        ajeno = self.subir('De otro profesor', profesor=self.otro, asignatura_id=self.clase_otro.asignatura_id)
+        self.assertEqual(self.ver(ajeno).status_code, 404)  # existe, pero no tiene plan con ese profesor
+        publicado = self.subir('Publicado del mismo profe')
+        self.assertVaAR2(self.ver(publicado))  # tiene plan vigente con self.profe
         self.assertEqual(self.ver('no-es-id').status_code, 404)
         self.assertEqual(self.ver('0' * 24).status_code, 404)
         self.entrar(RUT_BETO)  # otro alumno
@@ -106,12 +119,13 @@ class VerVideosDelAlumnoTests(Base):
         self.assertNoVaAR2(self.ver())
 
     def test_con_el_paquete_vencido_o_pendiente_ya_no_se_ve(self):
-        otro = self.subir('Otro')
-        self.compartir(self.ana, otro, dias_restantes=-1)
-        pendiente = self.compartir(self.ana, self.subir('Pendiente'), estado=PaqueteClases.ESTADO_PENDIENTE)
+        otro = self.subir('Otro', profesor=self.otro, asignatura_id=self.clase_otro.asignatura_id)
+        self.compartir(self.ana, otro, dias_restantes=-1, profesor=self.otro)
+        pendiente_v = self.subir('Pendiente', profesor=self.otro, asignatura_id=self.clase_otro.asignatura_id)
+        pendiente = self.compartir(self.ana, pendiente_v, estado=PaqueteClases.ESTADO_PENDIENTE, profesor=self.otro)
         self.assertEqual(self.ver(otro).status_code, 404)
         self.assertEqual(self.ver(VideoCompartido.objects.get(paquete=pendiente).video_id).status_code, 404)
-        PaqueteClases.objects.filter(alumno=self.ana, videos_compartidos__video_id=self.video).update(
+        PaqueteClases.objects.filter(alumno=self.ana, profesor=self.profe).update(
             fecha_fin=timezone.now() - timedelta(minutes=1))
         self.assertEqual(self.ver().status_code, 404)  # y el que sí era suyo, al vencer, desaparece
 

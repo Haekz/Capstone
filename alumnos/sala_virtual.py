@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 from apoderados.permisos import clase_pagada_por_apoderado
 
 from .decorators import profesor_required_json, sesion_iniciada_required
-from .models import Clase, Inscripcion
+from .models import Clase, Inscripcion, PaqueteClases
 from .roles import PROFESOR, rol_en_sesion
 from .utils import es_menor
 
@@ -46,8 +46,17 @@ def sala_virtual(request, clase_id):
         insc.puede_unirse and (not menor or clase_pagada_por_apoderado(insc))
         for insc in Inscripcion.objects.filter(alumno__user=request.user, clase=clase).select_related('sesion', 'alumno')
     )
+    tiene_paquete_en_vivo = (
+        not es_profesor
+        and not es_alumno
+        and clase.en_vivo
+        and not menor
+        and PaqueteClases.objects.vigentes().filter(
+            alumno__user=request.user, profesor_id=clase.profesor_id
+        ).exists()
+    )
     # Nadie mas entra: ni administradores, ni staff, ni el campo ``rol`` (SCRUM-87).
-    if not (es_profesor or es_alumno):
+    if not (es_profesor or es_alumno or tiene_paquete_en_vivo):
         return HttpResponseForbidden("Acceso denegado: debes estar inscrito activamente en la clase o ser el profesor asignado.")
 
     context = {

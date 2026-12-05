@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 from django.views.decorators.debug import sensitive_post_parameters
 from django.core.cache import cache
 from django.core.paginator import Paginator
-from django.db.models import F
+from django.db.models import F, Q
 
 from .models import (
     Alumno,
@@ -350,8 +350,26 @@ def alumno_pag1(request):
         for id_profesor in ids_recomendados(calificaciones, entre=profesor_por_id)
     ]
 
+    profesores_con_plan = (
+        {p.profesor_id for p in mis_paquetes if p.profesor_id}
+        if not es_menor(alumno.user) else set()
+    )
+    clases_inscritas_ids = {i.clase_id for i in mis_inscripciones if i.puede_unirse}
+    if profesores_con_plan or clases_inscritas_ids:
+        filtro_vivo = Q(id_clase__in=clases_inscritas_ids)
+        if profesores_con_plan:
+            filtro_vivo |= Q(profesor_id__in=profesores_con_plan)
+        clases_en_vivo = list(
+            Clase.objects.filter(en_vivo=True).filter(filtro_vivo)
+            .select_related('asignatura', 'profesor__user', 'profesor__especialidad')
+            .distinct()
+        )
+    else:
+        clases_en_vivo = []
+
     context = {
         'alumno': alumno,
+        'clases_en_vivo': clases_en_vivo,
         'mis_reportes': mis_reportes,
         'profesores_list': profesores_list,
         'recomendados': recomendados,

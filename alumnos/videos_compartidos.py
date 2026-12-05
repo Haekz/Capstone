@@ -19,7 +19,7 @@ from soporte.models import Ticket
 from user_profesor import almacen_videos, videoteca
 
 from .models import Alumno, PaqueteClases
-from .models.videos import VideoCompartido
+from .models.videos import Video, VideoCompartido
 
 ID_VIDEO = re.compile(r'\b[0-9a-f]{24}\b')
 
@@ -30,15 +30,49 @@ def _compartidos(alumno_id, solo_habilitados=False):
     return compartidos.filter(habilitado_menor__isnull=False) if solo_habilitados else compartidos
 
 
+def _retirados_ids(alumno_id):
+    return set(VideoCompartido.objects.filter(
+        paquete__alumno_id=alumno_id, retirado__isnull=False
+    ).values_list('video_id', flat=True))
+
+
+def _profesores_con_plan(alumno_id):
+    return PaqueteClases.objects.vigentes().filter(
+        alumno_id=alumno_id, profesor_id__isnull=False
+    ).values_list('profesor_id', flat=True).distinct()
+
+
 def listar(alumno_id, solo_habilitados=False):
     """Sus videos vigentes, del mas nuevo al mas antiguo. Los que el profesor ya borro no aparecen."""
     compartidos = list(_compartidos(alumno_id, solo_habilitados).select_related('paquete__profesor__user'))
     videos = videoteca.por_id([c.video_id for c in compartidos])
-    return [{
+    resultado = [{
         'id': c.video_id, 'titulo': videos[c.video_id]['titulo'], 'asignatura': videos[c.video_id]['asignatura'],
         'duracion': videos[c.video_id]['duracion'], 'profesor': c.paquete.profesor.nombre if c.paquete.profesor else '',
         'habilitado': c.habilitado_menor is not None,
     } for c in compartidos if c.video_id in videos]
+    if not solo_habilitados:
+        vistos = {item['id'] for item in resultado}
+        retirados = _retirados_ids(alumno_id)
+        profesores_ids = list(_profesores_con_plan(alumno_id))
+        if profesores_ids:
+            publicados = (
+                videoteca._fichas()
+                .filter(profesor_id__in=profesores_ids)
+                .select_related('asignatura', 'profesor__user')
+            )
+            for v in publicados:
+                if v.pk in vistos or v.pk in retirados:
+                    continue
+                resultado.append({
+                    'id': v.pk,
+                    'titulo': v.titulo,
+                    'asignatura': v.asignatura.nombre if v.asignatura else 'Materia eliminada',
+                    'duracion': '{}:{:02d}'.format(*divmod(v.duracion_seg, 60)),
+                    'profesor': v.profesor.nombre if v.profesor else '',
+                    'habilitado': False,
+                })
+    return resultado
 
 
 def habilitar(alumno_id, video_id, habilitado):
@@ -50,7 +84,15 @@ def habilitar(alumno_id, video_id, habilitado):
 
 def transmitir(alumno_id, video_id, solo_habilitados=False):
     """Redireccion al video si es del alumno y esta vigente; Http404 si no."""
-    if not _compartidos(alumno_id, solo_habilitados).filter(video_id=video_id).exists():
+    tiene_compartido = _compartidos(alumno_id, solo_habilitados).filter(video_id=video_id).exists()
+    tiene_plan = (
+        not solo_habilitados
+        and str(video_id) not in _retirados_ids(alumno_id)
+        and Video.objects.filter(
+            pk=str(video_id), profesor_id__in=_profesores_con_plan(alumno_id)
+        ).exists()
+    )
+    if not (tiene_compartido or tiene_plan):
         raise Http404
     return _archivo(video_id)
 
