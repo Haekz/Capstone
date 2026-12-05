@@ -5,6 +5,7 @@ Este panel no muestra los mensajes de Django, asi que un error vuelve en la sesi
 """
 
 from django.core.exceptions import ValidationError
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -14,6 +15,7 @@ from alumnos.models import Alumno, Profesor
 
 from . import servicio
 from .models import Conversacion
+from .views import es_ajax, serializar_mensaje
 
 CLAVE_ERROR = 'mensajes_error'
 
@@ -33,9 +35,14 @@ def enviar_alumno(request, pk):
     conversacion = get_object_or_404(Conversacion.objects.visibles().select_related('profesor__user'),
                                      pk=pk, alumno=alumno, cliente=alumno.user)  # solo las suyas
     try:
-        servicio.enviar(alumno.user, conversacion, request.POST.get('texto'))
+        mensaje = servicio.enviar(alumno.user, conversacion, request.POST.get('texto'))
     except ValidationError as e:
+        if es_ajax(request):
+            return JsonResponse({'success': False, 'error': e.messages[0]}, status=400)
         request.session[CLAVE_ERROR] = e.messages[0]
+        return _al_panel(conversacion)
+    if es_ajax(request):
+        return JsonResponse({'success': True, 'mensaje': serializar_mensaje(mensaje, alumno.user_id)})
     return _al_panel(conversacion)
 
 

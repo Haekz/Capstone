@@ -4,6 +4,7 @@ from . import views, views_alumno, views_apoderado, views_reporte, views_revisio
 
 urlpatterns = [
     path('profesor/<int:pk>/enviar/', views.enviar_profesor, name='mensajes_profesor_enviar'),
+    path('conversacion/<int:pk>/nuevos/', views.mensajes_nuevos, name='mensajes_nuevos'),
     path('profesor/abrir/<int:inscripcion_id>/', views.abrir_profesor, name='mensajes_profesor_abrir'),
     path('alumno/<int:pk>/enviar/', views_alumno.enviar_alumno, name='mensajes_alumno_enviar'),
     path('alumno/abrir/<int:profesor_id>/', views_alumno.abrir_alumno, name='mensajes_alumno_abrir'),

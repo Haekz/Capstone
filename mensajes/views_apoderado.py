@@ -6,7 +6,7 @@ de un vinculo terminado se puede leer, pero no escribir (mensajes/servicio.es_so
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -21,6 +21,7 @@ from apoderados.permisos import vinculo_contratable
 
 from . import panel, servicio
 from .models import Conversacion
+from .views import es_ajax, serializar_mensaje
 
 
 def _apoderado(request):
@@ -49,9 +50,14 @@ def enviar_apoderado(request, pk):
     conversacion = get_object_or_404(Conversacion.objects.visibles().select_related('alumno__user', 'profesor__user'),
                                      pk=pk, cliente=apoderado.user)  # solo las suyas
     try:
-        servicio.enviar(apoderado.user, conversacion, request.POST.get('texto'))
+        mensaje = servicio.enviar(apoderado.user, conversacion, request.POST.get('texto'))
     except ValidationError as error:
+        if es_ajax(request):
+            return JsonResponse({'success': False, 'error': error.messages[0]}, status=400)
         messages.error(request, error.messages[0])
+        return _al_buzon(conversacion)
+    if es_ajax(request):
+        return JsonResponse({'success': True, 'mensaje': serializar_mensaje(mensaje, apoderado.user_id)})
     return _al_buzon(conversacion)
 
 

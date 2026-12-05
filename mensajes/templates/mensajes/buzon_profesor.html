@@ -1,4 +1,5 @@
 <!-- esta parte es del chat o buzon de consultas de alumnos: conversaciones reales (paso C1b) -->
+{% load static %}
 {% load mensajes_tags %}
 <section id="sec-buzon" class="prof-section">
     <div class="prof-section-header prof-header-con-accion">
@@ -40,7 +41,7 @@
         </div>
 
         <!-- Panel derecho: chat activo -->
-        <div class="profe-chat-main">
+        <div class="profe-chat-main"{% if buzon_activa %} data-chat-rt data-modo="profesor" data-url-nuevos="{% url 'mensajes_nuevos' buzon_activa.pk %}"{% endif %}>
             {% if buzon_activa %}
             <div class="profe-chat-header" id="profe-chat-active-header">
                 <div style="display: flex; align-items: center; gap: 12px;">
@@ -51,7 +52,7 @@
             </div>
             <div class="profe-chat-history" id="profe-chat-messages-container" role="log" aria-live="polite" aria-label="Mensajes con {{ buzon_activa.nombre_para_profesor }}">
                 {% for m in buzon_mensajes %}
-                <div class="profe-chat-bubble-row {% if m.autor_id == profesor.user_id %}sent{% else %}received{% endif %}">
+                <div class="profe-chat-bubble-row {% if m.autor_id == profesor.user_id %}sent{% else %}received{% endif %}" data-msg-id="{{ m.pk }}">
                     <div class="profe-chat-bubble">
                         <p>{{ m.texto }}</p>
                         <span class="profe-chat-msg-time">{{ m.creado|date:"d/m H:i" }}</span>
@@ -64,7 +65,7 @@
             {% if buzon_activa.solo_lectura %}
             <p class="profe-chat-input-box" role="status" style="margin: 0;">Esta conversación quedó solo para lectura: el vínculo del apoderado con el estudiante ya no está activo.</p>
             {% else %}
-            <form class="profe-chat-input-box" method="post" action="{% url 'mensajes_profesor_enviar' buzon_activa.pk %}" onsubmit="if(this.dataset.enviando){return false;}this.dataset.enviando='1';var b=this.querySelector('button[type=submit]');if(b)b.disabled=true;">
+            <form class="profe-chat-input-box" method="post" action="{% url 'mensajes_profesor_enviar' buzon_activa.pk %}">
                 {% csrf_token %}
                 <input type="text" name="texto" placeholder="Escribe tu respuesta al alumno..." aria-label="Tu mensaje" required maxlength="1000" autocomplete="off">
                 <button type="submit" class="profe-chat-send-btn" aria-label="Enviar mensaje"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
@@ -84,3 +85,4 @@
     </div>
     {% endif %}
 </section>
+<script src="{% static 'mensajes/tiempo_real.js' %}" defer></script>

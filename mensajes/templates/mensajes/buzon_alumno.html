@@ -1,4 +1,5 @@
 {# Buzon real del alumno adulto (paso C1b-2): mismas clases que la maqueta que reemplaza #}
+{% load static %}
 {% load mensajes_tags %}
 <div class="ap-mb-25">
     <h2><i class="bi bi-chat-text-fill ap-text-primary"></i> Buzón de Dudas</h2>
@@ -54,7 +55,7 @@
     </div>
 
     <!-- Panel Derecho: Conversación activa -->
-    <div class="chat-main">
+    <div class="chat-main"{% if bandeja_activa %} data-chat-rt data-modo="alumno" data-url-nuevos="{% url 'mensajes_nuevos' bandeja_activa.pk %}"{% endif %}>
         {% if bandeja_activa %}
         <div class="chat-header" id="chat-active-header">
             <div style="display: flex; align-items: center; gap: 12px;">
@@ -68,7 +69,7 @@
         </div>
         <div class="chat-messages-container" id="chat-messages-container" role="log" aria-live="polite" aria-label="Mensajes con {{ bandeja_activa.nombre_para_cliente }}">
             {% for m in bandeja_mensajes %}
-            <div class="message-row {% if m.autor_id == alumno.user_id %}sent{% else %}received{% endif %}">
+            <div class="message-row {% if m.autor_id == alumno.user_id %}sent{% else %}received{% endif %}" data-msg-id="{{ m.pk }}">
                 <div class="message-bubble">
                     <p>{{ m.texto }}</p>
                     <span class="msg-time">{{ m.creado|date:"d/m H:i" }}</span>
@@ -81,7 +82,7 @@
         {% if bandeja_error %}
         <p role="alert" style="margin: 0; padding: 10px 16px; background: #fdecea; color: #8a1c1c; font-weight: 600;">{{ bandeja_error }}</p>
         {% endif %}
-        <form class="chat-input-area" id="chat-send-form" method="post" action="{% url 'mensajes_alumno_enviar' bandeja_activa.pk %}" onsubmit="if(this.dataset.enviando){return false;}this.dataset.enviando='1';var b=this.querySelector('button[type=submit]');if(b)b.disabled=true;">
+        <form class="chat-input-area" id="chat-send-form" method="post" action="{% url 'mensajes_alumno_enviar' bandeja_activa.pk %}">
             {% csrf_token %}
             <input type="text" id="chat-msg-input" name="texto" placeholder="Escribe tu consulta académica..." aria-label="Tu mensaje" required maxlength="1000" autocomplete="off">
             <button type="submit" class="btn-chat-send" aria-label="Enviar mensaje"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
@@ -103,3 +104,4 @@
         {% endif %}
     </div>
 </div>
+<script src="{% static 'mensajes/tiempo_real.js' %}" defer></script>
