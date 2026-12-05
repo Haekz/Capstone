@@ -215,7 +215,9 @@ body.dark-mode .chat-sidebar-header input {
 .chat-main {
     display: flex;
     flex-direction: column;
+    min-height: 0;
     height: 100%;
+    overflow: hidden;
     background: var(--white);
 }
 
@@ -227,12 +229,15 @@ body.dark-mode .chat-main {
     padding: 15px 20px;
     border-bottom: 1px solid rgba(168, 85, 247, 0.08);
     background: rgba(168, 85, 247, 0.01);
+    flex-shrink: 0;
 }
 
 .chat-messages-container {
     flex: 1;
+    min-height: 0;
     padding: 20px;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     display: flex;
     flex-direction: column;
     gap: 15px;
@@ -328,6 +333,7 @@ body.dark-mode .message-row.received .message-bubble {
     display: flex;
     gap: 12px;
     align-items: center;
+    flex-shrink: 0;
     background: var(--white);
 }
 

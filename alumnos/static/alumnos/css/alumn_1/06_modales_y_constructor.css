@@ -5,6 +5,7 @@
     left: 0;
     right: 0;
     bottom: 0;
+    padding: 12px;
     background-color: rgba(0, 0, 0, 0.5);
     backdrop-filter: blur(8px);
     display: flex;
@@ -26,12 +27,18 @@
     border-radius: 24px;
     border: 1px solid rgba(168, 85, 247, 0.16);
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+    width: 100%;
+    max-width: calc(100vw - 24px);
+    max-height: 90vh;
+    max-height: 90dvh;
     display: flex;
     flex-direction: column;
     position: relative;
     transform: scale(0.9);
     transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    overflow: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     padding: 30px;
 }
 
@@ -60,6 +67,11 @@ body.dark-mode .custom-modal-header {
 .close-modal-btn {
     background: transparent;
     border: none;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font-size: 1.8rem;
     color: var(--text-light);
     cursor: pointer;
@@ -74,6 +86,7 @@ body.dark-mode .custom-modal-header {
 .custom-modal-body {
     overflow-y: auto;
     max-height: 75vh;
+    max-height: 75dvh;
 }
 
 /* esta parte es de los estilos del modal interactivo premium del constructor de planes a medida */
@@ -427,6 +440,13 @@ body.dark-mode .summary-details {
     .builder-controls {
         max-height: 380px;
         padding-right: 8px;
+    }
+}
+
+@media (max-width: 600px) {
+    .custom-modal-card {
+        padding: 18px;
+        border-radius: 18px;
     }
 }
 

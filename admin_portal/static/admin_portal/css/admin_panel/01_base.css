@@ -95,10 +95,14 @@ body {
     top: 0;
     left: 0;
     height: 100vh;
+    height: 100dvh;
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
     z-index: 100;
     transition: var(--transition);
     overflow-y: auto;
     overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
 }
 
 .sidebar::-webkit-scrollbar {
