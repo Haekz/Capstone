@@ -142,7 +142,7 @@ class Command(BaseCommand):
             )
 
             plan = paquetes.POR_CODIGO[PLAN_PRUEBA]
-            paquete, _ = PaqueteClases.objects.get_or_create(
+            paquete, creado_paquete = PaqueteClases.objects.get_or_create(
                 buy_order=BUY_ORDER_PRUEBA,
                 defaults={
                     'alumno': alumno,
@@ -151,11 +151,33 @@ class Command(BaseCommand):
                     'clases': plan.clases,
                     'tarifa': paquetes.TARIFA,
                     'monto': paquetes.precio(plan),
+                    'videos': plan.videos,
+                    'monto_videos': paquetes.precio_agregado(plan),
                     'dias': plan.vigencia_dias,
                     'estado': PaqueteClases.ESTADO_ACTIVA,
                     'fecha_fin': ahora + timedelta(days=plan.vigencia_dias),
                 },
             )
+            if not creado_paquete:
+                cambios = []
+                if paquete.alumno_id != alumno.pk:
+                    paquete.alumno = alumno
+                    cambios.append('alumno')
+                if paquete.profesor_id != profesor.pk:
+                    paquete.profesor = profesor
+                    cambios.append('profesor')
+                if not paquete.videos:
+                    paquete.videos = plan.videos
+                    paquete.monto_videos = paquetes.precio_agregado(plan)
+                    cambios.extend(['videos', 'monto_videos'])
+                if paquete.estado != PaqueteClases.ESTADO_ACTIVA:
+                    paquete.estado = PaqueteClases.ESTADO_ACTIVA
+                    cambios.append('estado')
+                if not paquete.fecha_fin or paquete.fecha_fin <= ahora:
+                    paquete.fecha_fin = ahora + timedelta(days=plan.vigencia_dias)
+                    cambios.append('fecha_fin')
+                if cambios:
+                    paquete.save(update_fields=cambios)
 
             # 4. Inscribir al alumno en la primera sesion futura para que pueda entrar directo a la sala virtual
             sesion_activa = (
