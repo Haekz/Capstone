@@ -61,11 +61,17 @@ body {
     color: var(--text);
     line-height: 1.6;
     overflow-x: hidden;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     /* Pie al fondo aunque haya poco contenido (el header es fixed: no entra en la columna) */
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+}
+
+img, video {
+    max-inline-size: 100%;
+    block-size: auto;
 }
 
 main {
@@ -107,7 +113,7 @@ h1, h2, h3, h4 {
 
 .grid-2 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
     gap: 56px;
     align-items: center;
 }

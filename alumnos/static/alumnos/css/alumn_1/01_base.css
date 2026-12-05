@@ -73,6 +73,11 @@ body {
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+img, video {
+    max-inline-size: 100%;
+    block-size: auto;
+}
+
 /* ── Custom Navbar (Standalone) ── */
 .custom-navbar {
     height: var(--header-height);

@@ -1087,7 +1087,7 @@ body.dark-mode#portal-alumno .dashboard-tabs .tab-btn.active {
 }
 
 #portal-alumno .pp-grid {
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
     justify-content: start;
 }
 
@@ -2427,7 +2427,7 @@ body.dark-mode#portal-alumno .ag-item:hover {
     #portal-alumno .dashboard-right-panel {
         position: static;
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
     }
 
     #portal-alumno .promo-ad-card {

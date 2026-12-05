@@ -333,3 +333,18 @@ body:not(.light-mode) .titulo-aviso--rechazado { background: rgba(239, 68, 68, 0
     cursor: pointer;
     font-family: inherit;
 }
+
+@media (max-width: 768px) {
+    .profe-chat-container {
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+        min-height: 480px;
+    }
+
+    .profe-chat-sidebar {
+        border-right: none;
+        border-bottom: 1px solid rgba(168, 85, 247, 0.08);
+        max-height: 240px;
+        overflow-y: auto;
+    }
+}
