@@ -1,0 +1,88 @@
+{% extends 'admin_portal/base_admin.html' %}
+
+{% block title %}Tickets de profesores — Admin LBWUS{% endblock %}
+{% block page_title %}Tickets de profesores{% endblock %}
+{% block page_subtitle %}Revisión de tickets enviados por profesores a soporte.{% endblock %}
+{% block nav_tickets_profesores %}active{% endblock %}
+
+{% block content %}
+<div class="users-toolbar" style="margin-bottom:20px;">
+    <div class="filter-tabs" role="navigation" aria-label="Filtrar por estado">
+        <a href="{% url 'tickets_profesores' %}" class="filter-tab {% if not estado_filtro %}active{% endif %}">
+            Todos ({{ total_todos }})
+        </a>
+        <a href="{% url 'tickets_profesores' %}?estado=abierto" class="filter-tab {% if estado_filtro == 'abierto' %}active{% endif %}">
+            Abiertos ({{ total_abiertos }})
+        </a>
+        <a href="{% url 'tickets_profesores' %}?estado=cerrado" class="filter-tab {% if estado_filtro == 'cerrado' %}active{% endif %}">
+            Cerrados ({{ total_cerrados }})
+        </a>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-header">
+        <span class="panel-title">
+            <i class="bi bi-ticket-detailed-fill" aria-hidden="true"></i>
+            {% if estado_filtro == 'abierto' %}Tickets abiertos ({{ tickets|length }})
+            {% elif estado_filtro == 'cerrado' %}Tickets cerrados ({{ tickets|length }})
+            {% else %}Todos los tickets ({{ tickets|length }}){% endif %}
+        </span>
+    </div>
+    <div style="overflow-x:auto;">
+        <table class="user-table">
+            <thead>
+                <tr>
+                    <th scope="col">Ticket</th>
+                    <th scope="col">Asunto</th>
+                    <th scope="col">Profesor</th>
+                    <th scope="col">Categoría</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Asignado a</th>
+                    <th scope="col">Creado</th>
+                    <th scope="col">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in tickets %}
+                <tr>
+                    <td>#{{ t.pk }}</td>
+                    <td>{{ t.asunto }}</td>
+                    <td>
+                        <div class="user-cell-name">{{ t.autor.first_name|default:"Profesor" }}</div>
+                        <div class="user-cell-sub">{{ t.autor.email|default:"sin correo" }}</div>
+                    </td>
+                    <td>{{ t.get_categoria_display }}</td>
+                    <td>
+                        {% if t.estado == 'abierto' %}
+                        <span class="badge badge-pendiente">Abierto</span>
+                        {% else %}
+                        <span class="badge badge-resuelto">Cerrado</span>
+                        {% endif %}
+                        {% if t.atrasado %}
+                        <span class="badge badge-pendiente">Atrasado</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ t.asignado.nombre|default:"Sin asignar" }}</td>
+                    <td>{{ t.creado|date:"d-m-Y H:i" }}</td>
+                    <td>
+                        <a href="{% url 'ver_ticket_profesor' t.pk %}" class="btn-action view">
+                            <i class="bi bi-eye" aria-hidden="true"></i> Revisar
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8">
+                        <div class="empty-state">
+                            <i class="bi bi-inbox" aria-hidden="true"></i>
+                            <p>No hay tickets de profesores{% if estado_filtro %} en estado {{ estado_filtro }}{% endif %}.</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
