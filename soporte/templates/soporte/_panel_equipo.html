@@ -1,0 +1,15 @@
+{% for a in equipo %}
+<li class="sop-agente">
+    <span class="sop-avatar" aria-hidden="true">{{ a.nombre|slice:":1"|upper }}</span>
+    <div class="sop-agente-datos">
+        <strong>{{ a.nombre }}{% if not a.user.is_active %} <small>(cuenta desactivada)</small>{% endif %}</strong>
+        <span>{{ a.cargo }}</span>
+    </div>
+    <div class="sop-agente-carga">
+        <span class="sop-carga-etiqueta">Tickets abiertos</span>
+        <strong class="sop-carga-n">{{ a.carga }}</strong>
+        <span class="sop-carga-barra" aria-hidden="true"><span></span></span>
+    </div>
+    <div class="sop-agente-cats" aria-label="Categorías que atiende {{ a.nombre }}">{% for h in a.habilitaciones.all %}<span class="badge">{{ h.get_categoria_display }}</span> {% empty %}—{% endfor %}</div>
+</li>
+{% endfor %}

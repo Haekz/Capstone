@@ -1,0 +1,35 @@
+{% if tickets %}
+<ul class="apod-vinculos tk-lista">
+    {% for t in tickets %}
+    {% if titulo_en_barra %}
+    <li class="tk-item">
+        <a class="tk-item-enlace" href="{% url 'mi_ticket' t.pk %}">
+            <span class="tk-item-num">#{{ t.pk }}</span>
+            <span class="tk-item-cuerpo">
+                <strong class="tk-item-titulo">{{ t.titulo|default:t.get_categoria_display }}</strong>
+                <span class="tk-item-meta">
+                    <span class="tk-chip tk-chip--cat">{{ t.get_categoria_display }}</span>
+                    <span>Abierto el {{ t.creado|date:"d-m-Y" }}</span>
+                </span>
+            </span>
+            <span class="tk-item-lado">
+                <span class="apod-estado tk-estado">{{ t.estado_revision_display }}</span>
+                {% if t.estado == 'abierto' %}<small class="tk-item-plazo">{% if t.respondido %}<i class="bi bi-check2" aria-hidden="true"></i> Respondido{% else %}<i class="bi bi-clock" aria-hidden="true"></i> Respuesta a más tardar el {{ t.vence|date:"d-m-Y H:i" }}{% endif %}</small>{% endif %}
+            </span>
+            <i class="bi bi-chevron-right tk-item-flecha" aria-hidden="true"></i>
+        </a>
+    </li>
+    {% else %}
+    <li>
+        <strong><a href="{% url 'mi_ticket' t.pk %}">#{{ t.pk }} · {{ t.titulo|default:t.get_categoria_display }}</a></strong> · {{ t.get_categoria_display }}<br>
+        <span class="apod-estado">{{ t.estado_revision_display }}</span>
+        <small>· abierto el {{ t.creado|date:"d-m-Y" }}{% if t.estado == 'abierto' %}{% if t.respondido %} · respondido{% else %} · respuesta a más tardar el {{ t.vence|date:"d-m-Y H:i" }}{% endif %}{% endif %}</small>
+    </li>
+    {% endif %}
+    {% endfor %}
+</ul>
+{% elif es_apoderado %}
+<p class="apo-vacio"><i class="bi bi-inbox" aria-hidden="true"></i> Todavía no abres tickets.</p>
+{% else %}
+<p class="perfil-prof__vacio">Todavía no abres tickets.</p>
+{% endif %}

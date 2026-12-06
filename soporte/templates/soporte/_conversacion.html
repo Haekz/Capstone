@@ -2,9 +2,9 @@
 {# titulo_en_barra (solo el portal del alumno): respuestas como las dibuja alumn_1/14_soporte.css (.tk-respuestas > li). #}
 {# Cualquier otra vista (soporte, apoderado, profesor) conserva su lista de siempre. #}
 {% if titulo_en_barra %}
-<ol class="tk-respuestas">
+<ol class="tk-respuestas" data-ticket-mensajes>
     {% for m in mensajes %}
-    <li>
+    <li data-msg-id="{{ m.pk }}">
         <strong>{% if m.de_soporte %}Equipo de soporte LBWUS{% else %}Tú{% endif %}</strong>
         <small>· {{ m.fecha|date:"d-m-Y H:i" }}</small>
         <p>{{ m.texto|linebreaksbr }}</p>
@@ -15,9 +15,9 @@
 </ol>
 {% elif soporte_ve %}
 {# Lo mira soporte (portal-soporte): respuestas como las dibuja 07c_pulido_soporte_detalle.css (.sop-respuestas > li) #}
-<ol class="sop-respuestas">
+<ol class="sop-respuestas" data-ticket-mensajes>
     {% for m in mensajes %}
-    <li>
+    <li data-msg-id="{{ m.pk }}">
         <strong>{% if m.de_soporte %}{{ m.autor.first_name|default:"Soporte" }} (soporte){% else %}{{ m.autor.first_name|default:"Usuario" }}{% endif %}</strong>
         <small>· {{ m.fecha|date:"d-m-Y H:i" }}</small>
         <p>{{ m.texto|linebreaksbr }}</p>
@@ -27,9 +27,9 @@
     {% endfor %}
 </ol>
 {% else %}
-<ol style="list-style:none; padding:0; margin:0; display:grid; gap:12px;">
+<ol data-ticket-mensajes style="list-style:none; padding:0; margin:0; display:grid; gap:12px;">
     {% for m in mensajes %}
-    <li style="padding:12px 14px; border:1px solid var(--border, #c8c8c8); border-radius:10px;">
+    <li data-msg-id="{{ m.pk }}" style="padding:12px 14px; border:1px solid var(--border, #c8c8c8); border-radius:10px;">
         <strong>{% if m.de_soporte %}{% if soporte_ve %}{{ m.autor.first_name|default:"Soporte" }} (soporte){% else %}Equipo de soporte LBWUS{% endif %}{% elif soporte_ve %}{{ m.autor.first_name|default:"Usuario" }}{% else %}Tú{% endif %}</strong>
         <small>· {{ m.fecha|date:"d-m-Y H:i" }}</small>
         <p style="margin:6px 0 0;">{{ m.texto|linebreaksbr }}</p>

@@ -13,7 +13,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="perfil-prof tk-pagina tk-detalle">
+<div class="perfil-prof tk-pagina tk-detalle" data-ticket-rt="{% url 'mi_ticket_actualizaciones' ticket.pk %}" data-ticket-modo="{% if titulo_en_barra %}alumno{% else %}usuario{% endif %}">
     <a class="perfil-prof__volver" href="{% url 'mis_tickets' %}">
         <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a mis tickets
     </a>
@@ -25,14 +25,14 @@
             <span class="tk-item-num">#{{ ticket.pk }}</span>
             <h2>{{ ticket.titulo|default:ticket.get_categoria_display }}</h2>
             <ul class="tk-detalle-meta" aria-label="Datos del ticket">
-                <li><span class="apod-estado tk-estado">{{ ticket.estado_revision_display }}</span></li>
+                <li><span class="apod-estado tk-estado" data-ticket-estado-chip>{{ ticket.estado_revision_display }}</span></li>
                 <li><span class="tk-chip tk-chip--cat">{{ ticket.get_categoria_display }}</span></li>
                 <li><i class="bi bi-calendar3" aria-hidden="true"></i> Abierto el {{ ticket.creado|date:"d-m-Y H:i" }}</li>
                 {% if ticket.estudiante %}<li><i class="bi bi-person" aria-hidden="true"></i> Sobre {{ ticket.estudiante.user.first_name }}</li>{% endif %}
             </ul>
             {% else %}
             <h1>#{{ ticket.pk }} · {{ ticket.titulo|default:ticket.get_categoria_display }}</h1>
-            <p class="perfil-prof__vacio">{{ ticket.get_categoria_display }} · {{ ticket.estado_revision_display }} · abierto el {{ ticket.creado|date:"d-m-Y H:i" }}{% if ticket.estudiante %} · sobre {{ ticket.estudiante.user.first_name }}{% endif %}</p>
+            <p class="perfil-prof__vacio">{{ ticket.get_categoria_display }} · <span data-ticket-estado-chip>{{ ticket.estado_revision_display }}</span> · abierto el {{ ticket.creado|date:"d-m-Y H:i" }}{% if ticket.estudiante %} · sobre {{ ticket.estudiante.user.first_name }}{% endif %}</p>
             {% endif %}
         </div>
     </header>
@@ -56,6 +56,7 @@
         {% endif %}
         {% endif %}
         {% include 'soporte/_conversacion.html' with soporte_ve=False %}
+        <div data-ticket-formulario-wrap>
         {% if form %}
         {% include 'soporte/_formulario_mensaje.html' %}
         {% elif not ticket.autor_id %}
@@ -69,8 +70,10 @@
         {% else %}
         <p class="perfil-prof__vacio">Este ticket está cerrado. Si tienes otro problema, abre un ticket nuevo.</p>
         {% endif %}
+        </div>
     </section>
 </div>
+<script src="{% static 'soporte/tickets_tiempo_real.js' %}" defer></script>
 {% endblock %}
 {# cuerpo_extra solo existe en base_alumno: las demas bases ignoran este bloque #}
 {% block cuerpo_extra %}{{ block.super }}{% if titulo_en_barra %}<script src="{% static 'alumnos/java/tickets.js' %}"></script>{% endif %}{% endblock %}
