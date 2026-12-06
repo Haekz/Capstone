@@ -3,8 +3,8 @@ y para que ``from alumnos.models import X`` siga funcionando en todo el proyecto
 
 from .usuarios import Alumno, CustomUser, Especialidad, FotoPerfil, Genero, Profesor, ProfesorQuerySet, Tutor
 from .clases import (
-    Asignatura, Clase, ClaseQuerySet, Inscripcion, InscripcionQuerySet, SesionClase, SesionClaseManager,
-    SesionClaseQuerySet,
+    Asignatura, Clase, ClaseQuerySet, Inscripcion, InscripcionQuerySet, MensajeSalaVirtual, SesionClase,
+    SesionClaseManager, SesionClaseQuerySet,
 )
 from .pagos import PaqueteClases, PaqueteClasesQuerySet, Suscripcion, SuscripcionQuerySet
 from .videos import CompraVideosExtra, DevolucionVideos, ReembolsoTransbank, Video, VideoCompartido
@@ -16,7 +16,7 @@ from .aceptacion import AceptacionLegal
 
 __all__ = [
     'Alumno', 'CustomUser', 'Especialidad', 'FotoPerfil', 'Genero', 'Profesor', 'ProfesorQuerySet', 'Tutor',
-    'Asignatura', 'Clase', 'ClaseQuerySet', 'Inscripcion', 'InscripcionQuerySet', 'SesionClase',
+    'Asignatura', 'Clase', 'ClaseQuerySet', 'Inscripcion', 'InscripcionQuerySet', 'MensajeSalaVirtual', 'SesionClase',
     'SesionClaseManager', 'SesionClaseQuerySet',
     'PaqueteClases', 'PaqueteClasesQuerySet', 'Suscripcion', 'SuscripcionQuerySet', 'Video', 'VideoCompartido',
     'CompraVideosExtra',

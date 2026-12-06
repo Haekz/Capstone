@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 from decimal import Decimal
+from django.conf import settings
 from django.db import models
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -417,3 +418,23 @@ class Inscripcion(models.Model):
         if self.sesion:
             return f'{self.alumno} inscrito en {self.clase} (Sesión #{self.sesion.pk})'
         return f'{self.alumno} inscrito en {self.clase}'
+
+
+class MensajeSalaVirtual(models.Model):
+    """Mensaje de chat en tiempo real dentro de una sala virtual mientras dura la videollamada."""
+
+    LARGO_MAX = 1000
+
+    clase = models.ForeignKey(Clase, on_delete=models.CASCADE, related_name='mensajes_sala')
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    texto = models.TextField(max_length=LARGO_MAX)
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
+        indexes = [
+            models.Index(fields=['clase', 'id']),
+        ]
+
+    def __str__(self):
+        return f'{self.autor} en sala {self.clase_id}: {self.texto[:30]}'

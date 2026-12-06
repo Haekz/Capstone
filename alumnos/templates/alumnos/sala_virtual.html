@@ -143,6 +143,10 @@
         flex-direction: column;
     }
 
+    .message.own {
+        align-items: flex-end;
+    }
+
     .message-header {
         display: flex;
         align-items: baseline;
@@ -154,6 +158,12 @@
         font-weight: 600;
         font-size: 0.9rem;
         color: var(--primary);
+    }
+
+    .sender-role {
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        font-weight: 500;
     }
 
     .time {
@@ -168,10 +178,35 @@
         padding: 10px 14px;
         border-radius: 8px;
         border-top-left-radius: 0;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        white-space: pre-wrap;
+        max-width: 100%;
+    }
+
+    .message.own .text {
+        background: rgba(168, 85, 247, 0.2);
+        border-top-left-radius: 8px;
+        border-top-right-radius: 0;
+    }
+
+    .chat-empty {
+        color: var(--text-muted);
+        font-size: 0.88rem;
+        line-height: 1.5;
+        margin: 0;
+    }
+
+    .chat-error {
+        padding: 8px 16px;
+        font-size: 0.82rem;
+        color: #fca5a5;
+        background: rgba(239, 68, 68, 0.12);
+        border-top: 1px solid rgba(239, 68, 68, 0.3);
     }
 
     .chat-input {
-        padding: 20px;
+        padding: 14px 16px;
         border-top: 1px solid var(--border-color);
         display: flex;
         gap: 10px;
@@ -179,12 +214,22 @@
 
     .chat-input input {
         flex: 1;
+        min-width: 0;
         background: var(--bg-dark);
         border: 1px solid var(--border-color);
         color: white;
-        padding: 12px 16px;
+        padding: 10px 14px;
         border-radius: 8px;
         outline: none;
+    }
+
+    .chat-input input:focus {
+        border-color: var(--primary);
+    }
+
+    .chat-input input:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
     }
 
     .send-btn {
@@ -192,11 +237,17 @@
         color: white;
         border: none;
         border-radius: 8px;
-        width: 45px;
+        width: 44px;
+        flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
+    }
+
+    .send-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
     }
 
     .live-badge {
@@ -260,6 +311,8 @@
         }
         .live-sidebar {
             width: 100%;
+            height: 420px;
+            max-height: 60vh;
             border-left: none;
             border-top: 1px solid var(--border-color);
         }
@@ -356,15 +409,51 @@
         </div>
     </div>
 
-    <!-- Mensajes: el chat de verdad es el de la videollamada (Jitsi); este panel solo dice donde escribir -->
+    <!-- Chat en tiempo real mientras dure la videollamada -->
     <div class="live-sidebar">
         <div class="chat-header">
-            <i class="bi bi-chat-dots-fill" style="color: var(--primary);" aria-hidden="true"></i> Mensajes de la clase
+            <i class="bi bi-chat-dots-fill" style="color: var(--primary);" aria-hidden="true"></i>
+            <span>Mensajes de la clase</span>
         </div>
-        <div class="chat-messages" id="chat-messages" style="padding: 16px;">
-            <p><strong>Durante la clase</strong>, escribe en el chat de la videollamada (el ícono de chat de la barra de la sala): lo ven quienes están en la sala.</p>
-            <p><strong>Antes o después</strong>, usa el Buzón de tu cuenta.</p>
+        <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-label="Mensajes de la clase" style="padding: 16px;">
+            {% if clase.en_vivo %}
+                {% for m in mensajes_iniciales %}
+                    <div class="message{% if m.propio %} own{% endif %}" data-msg-id="{{ m.id }}">
+                        <div class="message-header">
+                            <span class="sender">
+                                {% if m.propio %}Tú{% else %}{{ m.autor }}{% endif %}
+                                {% if m.es_profesor and not m.propio %}<span class="sender-role">(Profesor)</span>{% endif %}
+                            </span>
+                            <span class="time">{{ m.hora }}</span>
+                        </div>
+                        <div class="text">{{ m.texto }}</div>
+                    </div>
+                {% empty %}
+                    <p class="chat-empty" id="chat-empty">Aún no hay mensajes en esta clase. ¡Escribe el primero!</p>
+                {% endfor %}
+            {% else %}
+                <p class="chat-empty" id="chat-empty">El chat estará disponible en tiempo real cuando inicie la videollamada.</p>
+            {% endif %}
         </div>
+        <div id="chat-error" class="chat-error" role="alert" hidden></div>
+        <form class="chat-input" id="form-chat-sala" method="post" action="{% url 'sala_virtual_chat_enviar' clase.id_clase %}">
+            {% csrf_token %}
+            <input type="text"
+                   id="chat-texto"
+                   name="texto"
+                   maxlength="1000"
+                   autocomplete="off"
+                   placeholder="{% if clase.en_vivo %}Escribe un mensaje...{% else %}Chat disponible en vivo{% endif %}"
+                   {% if not clase.en_vivo %}disabled{% endif %}
+                   aria-label="Escribe un mensaje">
+            <button type="submit"
+                    class="send-btn"
+                    id="btn-enviar-chat"
+                    {% if not clase.en_vivo %}disabled{% endif %}
+                    aria-label="Enviar mensaje">
+                <i class="bi bi-send-fill" aria-hidden="true"></i>
+            </button>
+        </form>
     </div>
 </div>
 
@@ -374,16 +463,198 @@
     const isEnVivo = {{ clase.en_vivo|yesno:"true,false" }};
     const isProfesor = {{ puede_iniciar|yesno:"true,false" }};
     const claseId = {{ clase.id_clase }};
+    const chatListUrl = "{% url 'sala_virtual_chat' clase.id_clase|escapejs %}";
+    const chatSendUrl = "{% url 'sala_virtual_chat_enviar' clase.id_clase|escapejs %}";
 
     window.onload = function() {
         if (isEnVivo) {
             iniciarJitsi();
+            iniciarChatEnVivo();
         } else if (!isProfesor) {
             // Auto-refresh para alumnos esperando que el profesor inicie
             setInterval(() => {
                 location.reload();
             }, 10000); // recarga cada 10 seg
         }
+    };
+
+    function iniciarChatEnVivo() {
+        const chatMessages = document.getElementById('chat-messages');
+        const chatForm = document.getElementById('form-chat-sala');
+        const chatInput = document.getElementById('chat-texto');
+        const chatSendBtn = document.getElementById('btn-enviar-chat');
+        const chatError = document.getElementById('chat-error');
+        if (!chatMessages || !chatForm || !chatInput || !chatSendBtn) return;
+
+        let ultimoId = 0;
+        chatMessages.querySelectorAll('[data-msg-id]').forEach((el) => {
+            const id = parseInt(el.dataset.msgId, 10);
+            if (id > ultimoId) ultimoId = id;
+        });
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        let enviando = false;
+        let pollTimer = null;
+        let chatActivo = true;
+
+        function mostrarError(msg) {
+            if (!chatError) return;
+            if (!msg) {
+                chatError.textContent = '';
+                chatError.hidden = true;
+            } else {
+                chatError.textContent = msg;
+                chatError.hidden = false;
+            }
+        }
+
+        function cercaDelFinal() {
+            return chatMessages.scrollHeight - chatMessages.scrollTop - chatMessages.clientHeight < 90;
+        }
+
+        function construirMensaje(m) {
+            const item = document.createElement('div');
+            item.className = 'message' + (m.propio ? ' own' : '');
+            item.dataset.msgId = String(m.id);
+
+            const header = document.createElement('div');
+            header.className = 'message-header';
+
+            const sender = document.createElement('span');
+            sender.className = 'sender';
+            sender.textContent = m.propio ? 'Tú' : (m.autor || 'Usuario');
+            if (m.es_profesor && !m.propio) {
+                const role = document.createElement('span');
+                role.className = 'sender-role';
+                role.textContent = ' (Profesor)';
+                sender.appendChild(role);
+            }
+
+            const time = document.createElement('span');
+            time.className = 'time';
+            time.textContent = m.hora || '';
+
+            const text = document.createElement('div');
+            text.className = 'text';
+            text.textContent = m.texto || '';
+
+            header.appendChild(sender);
+            header.appendChild(time);
+            item.appendChild(header);
+            item.appendChild(text);
+            return item;
+        }
+
+        function agregarMensaje(m, forzarScroll) {
+            if (!m || !m.id) return false;
+            if (chatMessages.querySelector('[data-msg-id="' + m.id + '"]')) return false;
+            const estabaAbajo = forzarScroll || cercaDelFinal();
+            const vacio = document.getElementById('chat-empty');
+            if (vacio) vacio.remove();
+
+            chatMessages.appendChild(construirMensaje(m));
+            if (m.id > ultimoId) ultimoId = m.id;
+            if (estabaAbajo) {
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            return true;
+        }
+
+        function desactivarChatPorFin() {
+            if (!chatActivo) return;
+            chatActivo = false;
+            if (pollTimer) {
+                clearInterval(pollTimer);
+                pollTimer = null;
+            }
+            chatInput.disabled = true;
+            chatSendBtn.disabled = true;
+            chatInput.placeholder = 'La videollamada finalizó';
+            if (!document.getElementById('chat-ended-note')) {
+                const nota = document.createElement('p');
+                nota.id = 'chat-ended-note';
+                nota.className = 'chat-empty';
+                nota.textContent = 'La videollamada ha finalizado.';
+                chatMessages.appendChild(nota);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+        }
+
+        function consultarMensajes() {
+            if (!chatActivo) return;
+            fetch(chatListUrl + '?despues=' + encodeURIComponent(String(ultimoId)), {
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json' }
+            })
+            .then((res) => {
+                if (!res.ok) return null;
+                return res.json();
+            })
+            .then((data) => {
+                if (!data) return;
+                if (Array.isArray(data.mensajes)) {
+                    data.mensajes.forEach((m) => agregarMensaje(m, false));
+                }
+                if (data.en_vivo === false) {
+                    desactivarChatPorFin();
+                }
+            })
+            .catch(() => {});
+        }
+
+        pollTimer = setInterval(consultarMensajes, 1500);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && chatActivo) {
+                consultarMensajes();
+            }
+        });
+
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!chatActivo || enviando) return;
+            const texto = chatInput.value.trim();
+            if (!texto) return;
+
+            mostrarError('');
+            enviando = true;
+            chatSendBtn.disabled = true;
+
+            const csrfInput = chatForm.querySelector('[name=csrfmiddlewaretoken]');
+            const body = new FormData();
+            body.append('texto', texto);
+
+            fetch(chatSendUrl, {
+                method: 'POST',
+                body: body,
+                credentials: 'same-origin',
+                headers: {
+                    'X-CSRFToken': csrfInput ? csrfInput.value : '',
+                    'Accept': 'application/json'
+                }
+            })
+            .then((res) => res.json().then((data) => ({ ok: res.ok, data })).catch(() => ({ ok: false, data: {} })))
+            .then(({ ok, data }) => {
+                if (ok && data.success && data.mensaje) {
+                    chatInput.value = '';
+                    agregarMensaje(data.mensaje, true);
+                    chatInput.focus();
+                } else {
+                    mostrarError(data.message || 'No se pudo enviar el mensaje.');
+                    if (data.en_vivo === false) {
+                        desactivarChatPorFin();
+                    }
+                }
+            })
+            .catch(() => {
+                mostrarError('Error de conexión al enviar el mensaje.');
+            })
+            .finally(() => {
+                enviando = false;
+                if (chatActivo) {
+                    chatSendBtn.disabled = false;
+                }
+            });
+        });
     }
 
     function iniciarDirecto() {

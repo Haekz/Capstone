@@ -32,5 +32,6 @@ class ChatsDeVerdadTests(Escenario):
         self.assertEqual(r.status_code, 200)
         for falso in ('chat-input-text', 'sendMessage', 'privado entre el profesor'):
             self.assertNotContains(r, falso)
-        self.assertContains(r, 'chat de la videollamada')
+        self.assertContains(r, 'form-chat-sala')
+        self.assertContains(r, reverse('sala_virtual_chat_enviar', args=[self.clase.id_clase]))
         self.assertContains(r, "'chat'")  # el de Jitsi, que sí llega a la otra persona, sigue en la barra

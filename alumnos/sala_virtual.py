@@ -2,14 +2,15 @@
 
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
-from apoderados.permisos import clase_pagada_por_apoderado
+from apoderados.permisos import clase_pagada_por_apoderado, debe_renovar_clave
 
 from .decorators import profesor_required_json, sesion_iniciada_required
-from .models import Clase, Inscripcion, PaqueteClases
+from .models import Clase, Inscripcion, MensajeSalaVirtual, PaqueteClases
 from .roles import PROFESOR, rol_en_sesion
 from .utils import es_menor
 
@@ -28,6 +29,60 @@ def nombre_sala_jitsi(clase):
     return 'lbwus-' + salted_hmac('lbwus.sala_virtual', str(clase.id_clase)).hexdigest()[:32]
 
 
+def _acceso_sala(clase, user):
+    """Indica si ``user`` puede entrar a la sala y si es el profesor titular habilitado."""
+    es_profesor = es_profesor_habilitado_de(clase, user)
+    menor = es_menor(user)
+    es_alumno = not es_profesor and any(
+        insc.puede_unirse and (not menor or clase_pagada_por_apoderado(insc))
+        for insc in Inscripcion.objects.filter(alumno__user=user, clase=clase).select_related('sesion', 'alumno')
+    )
+    tiene_paquete_en_vivo = (
+        not es_profesor
+        and not es_alumno
+        and clase.en_vivo
+        and not menor
+        and PaqueteClases.objects.vigentes().filter(
+            alumno__user=user, profesor_id=clase.profesor_id
+        ).exists()
+    )
+    return (es_profesor or es_alumno or tiene_paquete_en_vivo), es_profesor
+
+
+def _autorizar_chat_json(request, clase):
+    """Valida sesion activa y acceso a la sala para los endpoints JSON del chat."""
+    user = getattr(request, 'user', None)
+    if user is None or not user.is_authenticated or not user.is_active:
+        return JsonResponse({'success': False, 'message': 'Sesión inválida.'}, status=401)
+    if debe_renovar_clave(user):
+        return JsonResponse(
+            {'success': False, 'message': 'Debes definir tu propia contraseña antes de continuar.'},
+            status=403,
+        )
+    permitido, _ = _acceso_sala(clase, user)
+    if not permitido:
+        return JsonResponse({'success': False, 'message': 'Acceso denegado.'}, status=403)
+    return None
+
+
+def _nombre_autor(user):
+    nombre = (getattr(user, 'first_name', '') or '').strip()
+    if nombre:
+        return nombre
+    return (user.get_full_name() or '').strip() or getattr(user, 'username', '') or 'Usuario'
+
+
+def _serializar_mensaje(mensaje, user_id, profesor_user_id):
+    return {
+        'id': mensaje.pk,
+        'autor': _nombre_autor(mensaje.autor),
+        'es_profesor': mensaje.autor_id == profesor_user_id,
+        'propio': mensaje.autor_id == user_id,
+        'texto': mensaje.texto,
+        'hora': timezone.localtime(mensaje.creado_en).strftime('%H:%M'),
+    }
+
+
 @never_cache
 @sesion_iniciada_required
 def sala_virtual(request, clase_id):
@@ -38,26 +93,22 @@ def sala_virtual(request, clase_id):
 
     # Se decide por la cuenta (request.user), no por las claves de sesion:
     # 1. Profesor titular de la clase, con titulo aprobado.
-    es_profesor = es_profesor_habilitado_de(clase, request.user)
     # 2. Alumno con una inscripcion que permita entrar (Inscripcion.puede_unirse).
     #    Menores: solo clases pagadas por su apoderado con vinculo vigente.
-    menor = es_menor(request.user)
-    es_alumno = not es_profesor and any(
-        insc.puede_unirse and (not menor or clase_pagada_por_apoderado(insc))
-        for insc in Inscripcion.objects.filter(alumno__user=request.user, clase=clase).select_related('sesion', 'alumno')
-    )
-    tiene_paquete_en_vivo = (
-        not es_profesor
-        and not es_alumno
-        and clase.en_vivo
-        and not menor
-        and PaqueteClases.objects.vigentes().filter(
-            alumno__user=request.user, profesor_id=clase.profesor_id
-        ).exists()
-    )
     # Nadie mas entra: ni administradores, ni staff, ni el campo ``rol`` (SCRUM-87).
-    if not (es_profesor or es_alumno or tiene_paquete_en_vivo):
+    permitido, es_profesor = _acceso_sala(clase, request.user)
+    if not permitido:
         return HttpResponseForbidden("Acceso denegado: debes estar inscrito activamente en la clase o ser el profesor asignado.")
+
+    mensajes_iniciales = []
+    if clase.en_vivo:
+        ultimos = list(
+            MensajeSalaVirtual.objects.filter(clase=clase).select_related('autor').order_by('-id')[:100]
+        )
+        mensajes_iniciales = [
+            _serializar_mensaje(m, request.user.id, clase.profesor.user_id)
+            for m in reversed(ultimos)
+        ]
 
     context = {
         'clase': clase,
@@ -66,6 +117,7 @@ def sala_virtual(request, clase_id):
         # solo aparece con el rol profesor activo (los demas esperan el directo).
         'puede_iniciar': es_profesor and rol_en_sesion(request) is PROFESOR,
         'sala_jitsi': nombre_sala_jitsi(clase),
+        'mensajes_iniciales': mensajes_iniciales,
     }
     return render(request, 'alumnos/sala_virtual.html', context)
 
@@ -86,6 +138,7 @@ def iniciar_directo(request, clase_id):
     clase.temas_vivo = temas
     clase.en_vivo = True
     clase.save(update_fields=['descripcion_vivo', 'temas_vivo', 'en_vivo'])
+    MensajeSalaVirtual.objects.filter(clase=clase).delete()
 
     return JsonResponse({'success': True})
 
@@ -98,4 +151,62 @@ def finalizar_directo(request, clase_id):
         return JsonResponse({'success': False, 'message': 'No tienes permiso.'}, status=403)
     clase.en_vivo = False
     clase.save(update_fields=['en_vivo'])
+    MensajeSalaVirtual.objects.filter(clase=clase).delete()
     return JsonResponse({'success': True})
+
+
+@never_cache
+@require_GET
+def mensajes_sala(request, clase_id):
+    """Devuelve los mensajes nuevos del chat en vivo de la sala virtual."""
+    clase = get_object_or_404(Clase.objects.select_related('profesor'), id_clase=clase_id)
+    error = _autorizar_chat_json(request, clase)
+    if error is not None:
+        return error
+
+    if not clase.en_vivo:
+        return JsonResponse({'success': True, 'en_vivo': False, 'mensajes': []})
+
+    despues = (request.GET.get('despues') or '').strip()
+    qs = MensajeSalaVirtual.objects.filter(clase=clase).select_related('autor')
+    if despues.isdigit():
+        nuevos = list(qs.filter(id__gt=int(despues)).order_by('id')[:100])
+    else:
+        nuevos = list(qs.order_by('-id')[:100])[::-1]
+
+    return JsonResponse({
+        'success': True,
+        'en_vivo': True,
+        'mensajes': [_serializar_mensaje(m, request.user.id, clase.profesor.user_id) for m in nuevos],
+    })
+
+
+@require_POST
+def enviar_mensaje_sala(request, clase_id):
+    """Guarda y devuelve un mensaje del chat en vivo mientras dure la videollamada."""
+    clase = get_object_or_404(Clase.objects.select_related('profesor'), id_clase=clase_id)
+    error = _autorizar_chat_json(request, clase)
+    if error is not None:
+        return error
+
+    if not clase.en_vivo:
+        return JsonResponse(
+            {'success': False, 'en_vivo': False, 'message': 'El chat solo está disponible mientras dure la videollamada.'},
+            status=409,
+        )
+
+    texto = (request.POST.get('texto') or '').strip()
+    if not texto:
+        return JsonResponse({'success': False, 'message': 'Escribe un mensaje antes de enviar.'}, status=400)
+    if len(texto) > MensajeSalaVirtual.LARGO_MAX:
+        return JsonResponse(
+            {'success': False, 'message': f'El mensaje no puede superar los {MensajeSalaVirtual.LARGO_MAX} caracteres.'},
+            status=400,
+        )
+
+    mensaje = MensajeSalaVirtual.objects.create(clase=clase, autor=request.user, texto=texto)
+    return JsonResponse({
+        'success': True,
+        'en_vivo': True,
+        'mensaje': _serializar_mensaje(mensaje, request.user.id, clase.profesor.user_id),
+    })
