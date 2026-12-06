@@ -3,7 +3,7 @@
     <p id="linea-ayuda-titulo"><strong>¿Necesitas ayuda ahora?</strong></p>
     <ul>
         {% for linea in lineas %}
-        <li><a href="tel:{{ linea.numero }}"><strong>{{ linea.numero }}</strong></a> · {{ linea.nombre }}: {{ linea.cuando }} {{ linea.detalle }}</li>
+        <li><a href="tel:{{ linea.numero }}" class="linea-ayuda-tel"><strong>{{ linea.numero }}</strong></a> · {{ linea.nombre }}: {{ linea.cuando }} {{ linea.detalle }}</li>
         {% endfor %}
     </ul>
     <p>Las líneas de orientación no reemplazan a un servicio de emergencia: ante un peligro inmediato, llama al 133.</p>

@@ -69,7 +69,7 @@
             {% for m in bandeja_mensajes %}
             <li data-msg-id="{{ m.pk }}" style="padding:12px 14px; border:1px solid var(--border, #c8c8c8); border-radius:10px;">
                 <strong>{% if m.autor_id == apoderado.user_id %}Tú{% else %}{{ bandeja_activa.nombre_para_cliente }}{% endif %}</strong>
-                <small>· {{ m.creado|date:"d-m-Y H:i" }}</small>
+                <small>· {{ m.creado|date:"d/m H:i" }}</small>
                 <p style="margin:6px 0 0;">{{ m.texto }}</p>
             </li>
             {% empty %}
@@ -82,7 +82,7 @@
         <form method="post" action="{% url 'mensajes_apoderado_enviar' bandeja_activa.pk %}" class="apod-form">
             {% csrf_token %}
             <label for="texto-mensaje">Tu mensaje</label>
-            <input type="text" id="texto-mensaje" name="texto" required maxlength="1000" autocomplete="off">
+            <input type="text" id="texto-mensaje" name="texto" class="apod-chat-input" required maxlength="1000" autocomplete="off">
             <button type="submit" class="perfil-prof__reservar"><i class="bi bi-send-fill" aria-hidden="true"></i> Enviar</button>
         </form>
         {% endif %}

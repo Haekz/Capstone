@@ -160,22 +160,32 @@
                 if (boton) boton.disabled = true;
                 limpiarError();
 
+                // El campo se vacia al salir y no al llegar la respuesta: si no, se borraba lo que se escribia
+                // mientras tanto (se tecleaba "aa" y se guardaba "a").
+                const datos = new FormData(form);
+                const enviado = input.value;
+                input.value = '';
+                const devolverTexto = () => {
+                    input.value = input.value ? enviado + ' ' + input.value : enviado;
+                };
+
                 fetch(form.action, {
                     method: 'POST',
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                    body: new FormData(form),
+                    body: datos,
                     credentials: 'same-origin',
                 })
                     .then((res) => res.json().then((data) => ({ ok: res.ok, data })).catch(() => ({ ok: false, data: {} })))
                     .then(({ ok, data }) => {
                         if (ok && data.success && data.mensaje) {
-                            input.value = '';
                             agregarMensaje(data.mensaje, true);
                         } else {
+                            devolverTexto();
                             mostrarError(data.error || 'No se pudo enviar el mensaje.');
                         }
                     })
                     .catch(() => {
+                        devolverTexto();
                         mostrarError('Error de conexión al enviar el mensaje.');
                     })
                     .finally(() => {

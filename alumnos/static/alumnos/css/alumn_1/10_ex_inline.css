@@ -362,3 +362,31 @@
 .linea-ayuda-menor > p:last-child {
     font-size: 0.9em;
 }
+
+/* Los numeros van en pastilla blanca con texto oscuro (17,8:1): se leen igual sobre el banner morado del menor y sobre la
+   tarjeta de Calificar, clara u oscura. Con clase propia no los toca `.main-content a:not([class])` de 13_pulido, que los
+   dejaba morados sobre morado. */
+:root {
+    --ayuda-tel-fondo: #ffffff;
+    --ayuda-tel-texto: #1a1233;
+    --ayuda-tel-borde: #6d5a9e;
+}
+
+.linea-ayuda-menor a.linea-ayuda-tel,
+body.dark-mode .linea-ayuda-menor a.linea-ayuda-tel {
+    display: inline-block;
+    padding: 2px 12px;
+    border: 1px solid var(--ayuda-tel-borde);
+    border-radius: 999px;
+    background: var(--ayuda-tel-fondo);
+    color: var(--ayuda-tel-texto);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.linea-ayuda-menor a.linea-ayuda-tel:hover,
+body.dark-mode .linea-ayuda-menor a.linea-ayuda-tel:hover {
+    background: var(--ayuda-tel-fondo);
+    color: var(--ayuda-tel-texto);
+    text-decoration: underline;
+}
