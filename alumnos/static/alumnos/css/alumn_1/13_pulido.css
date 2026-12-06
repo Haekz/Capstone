@@ -1733,7 +1733,9 @@ body.dark-mode#portal-alumno .message-row.received .message-bubble {
     border-top: 1px solid var(--line);
 }
 
-#portal-alumno .chat-input-area :is(input[type="text"], textarea) {
+/* .apod-chat-input: "Tu mensaje" del buzon del apoderado, con el mismo aspecto que el del alumno */
+#portal-alumno .chat-input-area :is(input[type="text"], textarea),
+#portal-alumno .apod-chat-input {
     flex: 1;
     min-height: 44px;
     padding: 11px 16px;
@@ -1745,7 +1747,8 @@ body.dark-mode#portal-alumno .message-row.received .message-bubble {
     resize: none;
 }
 
-#portal-alumno .chat-input-area :is(input[type="text"], textarea):focus {
+#portal-alumno .chat-input-area :is(input[type="text"], textarea):focus,
+#portal-alumno .apod-chat-input:focus {
     outline: none;
     border-color: var(--primary);
     background: var(--white);
