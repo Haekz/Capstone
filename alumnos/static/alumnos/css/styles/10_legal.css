@@ -1,5 +1,5 @@
 /* Paginas legales: Terminos y Condiciones y Politica de Privacidad (alumnos/views_legal.py).
-   Usa solo las variables del sitio, asi el modo oscuro funciona sin reglas propias. */
+   Usa las variables del sitio; solo los enlaces llevan un morado mas claro en modo oscuro (contraste AA). */
 
 .lg-cabecera {
     background: var(--secondary);
@@ -46,6 +46,10 @@
 .lg-texto a {
     color: var(--primary);
     text-decoration: underline;
+}
+
+body.dark-mode .lg-texto a {
+    color: #c4b5fd;  /* var(--primary) quedaba en 3,2:1 */
 }
 
 .lg-texto p {

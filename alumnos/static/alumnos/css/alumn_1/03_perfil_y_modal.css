@@ -215,6 +215,11 @@ body.dark-mode .profile-card {
     font-size: 0.8rem;
 }
 
+/* Contraste AA en modo oscuro: "1 encontrado" quedaba en 2,18:1 */
+body.dark-mode .teachers-container-title span.count-badge {
+    color: #d8b4fe;
+}
+
 .teachers-list {
     flex-grow: 1;
     overflow-y: auto;

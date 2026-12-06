@@ -77,13 +77,11 @@ class VerVideosDelAlumnoTests(Base):
         self.compartir(self.ana, vencido, dias_restantes=-1, profesor=self.otro)
         pendiente = self.subir('Pendiente', profesor=self.otro, asignatura_id=self.clase_otro.asignatura_id)
         self.compartir(self.ana, pendiente, estado=PaqueteClases.ESTADO_PENDIENTE, profesor=self.otro)
-        publicado = self.subir('Publicado por mi profe')
+        self.subir('Publicado por mi profe')  # sin compartir: no se ve, tampoco siendo adulta (decidido 06-12)
         datos = self.client.get(reverse('videos_alumno')).json()
         self.assertTrue(datos['disponible'])
         self.assertEqual(datos['videos'], [
             {'id': self.video, 'titulo': 'Factorización', 'asignatura': 'Algebra',
-             'duracion': '25:00', 'profesor': self.profe.nombre, 'habilitado': False},
-            {'id': publicado, 'titulo': 'Publicado por mi profe', 'asignatura': 'Algebra',
              'duracion': '25:00', 'profesor': self.profe.nombre, 'habilitado': False},
         ])
 
@@ -107,7 +105,7 @@ class VerVideosDelAlumnoTests(Base):
         ajeno = self.subir('De otro profesor', profesor=self.otro, asignatura_id=self.clase_otro.asignatura_id)
         self.assertEqual(self.ver(ajeno).status_code, 404)  # existe, pero no tiene plan con ese profesor
         publicado = self.subir('Publicado del mismo profe')
-        self.assertVaAR2(self.ver(publicado), publicado)  # adulta con plan vigente con self.profe
+        self.assertEqual(self.ver(publicado).status_code, 404)  # su profesor, pero no se lo compartio (decidido 06-12)
         self.assertEqual(self.ver('no-es-id').status_code, 404)
         self.assertEqual(self.ver('0' * 24).status_code, 404)
         self.entrar(RUT_BETO)  # otro alumno

@@ -72,9 +72,12 @@ def eliminar_video(request, video_id):
 @require_GET
 @profesor_required
 def ver_video_profesor(request, video_id):
+    # Primero si existe y es suyo (404), y despues el almacen (503): sin R2, un id inexistente daba 503.
+    if not videoteca.es_del_profesor(video_id, request.session['profesor_id']):
+        raise Http404
     try:
         ficha = videoteca.ficha(video_id)
-        if not ficha or ficha.profesor_id != request.session['profesor_id']:
+        if not ficha:
             raise Http404
         ruta = almacen_videos.ruta_local(ficha.pk)
         if ruta is not None:

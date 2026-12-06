@@ -56,10 +56,10 @@ class MisTicketsTests(TestCase):
 
     def test_la_cuenta_y_el_estado_vacio(self):
         html = self.pagina()
-        self.assertIn('Tickets abiertos <span class="sop-cuenta">0</span>', html)
+        self.assertIn('Tickets abiertos <span class="sop-cuenta" data-panel-cuenta="mias">0</span>', html)
         self.assertIn('<td colspan="5">No tienes tickets abiertos.</td>', html)
         self.abrir_uno()
-        self.assertIn('Tickets abiertos <span class="sop-cuenta">1</span>', self.pagina())
+        self.assertIn('Tickets abiertos <span class="sop-cuenta" data-panel-cuenta="mias">1</span>', self.pagina())
 
     def test_el_atrasado_se_conserva_aunque_el_js_tambien_lo_diga(self):
         """La copia no lo muestra (su demo no tiene atrasados): se deja, la informacion no se pierde."""

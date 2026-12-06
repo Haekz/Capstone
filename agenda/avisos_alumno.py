@@ -127,7 +127,7 @@ def clase_extra_rechazada(solicitud):
 
 
 def clase_extra_vencida(solicitud, motivo):
-    alumno, asignatura, cuando = _clase_extra(solicitud)
+    alumno, asignatura, cuando = _clase_extra(solicitud)      
     _avisar(alumno, 'Tu pedido de clase extra venció', lambda de_quien: (
         f'Tu pedido de clase extra{de_quien} de {asignatura} del {cuando} venció y no se reservó. {motivo} '
         'Puedes pedir otra hora.'))

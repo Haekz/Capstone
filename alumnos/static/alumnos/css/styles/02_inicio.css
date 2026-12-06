@@ -398,6 +398,11 @@ body.dark-mode .service-card.featured {
     border-color: var(--primary-dark);
 }
 
+/* Contraste AA en modo oscuro: el morado de "Ideal para…" quedaba en 3,2:1 (el destacado tiene su ámbar, abajo) */
+body.dark-mode .card-note {
+    color: #c4b5fd;
+}
+
 body.dark-mode .service-card.featured .card-note {
     color: #fde68a;
 }

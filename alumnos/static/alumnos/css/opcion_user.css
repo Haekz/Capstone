@@ -291,3 +291,13 @@ body.dark-mode .selection-card:nth-child(2):hover .btn-card-select {
         transition: none !important;
     }
 }
+
+/* Enlace "¿Tienes entre 14 y 17 años?": en modo oscuro quedaba con el azul del navegador (1,95:1) */
+.selection-link-menor {
+    display: block;
+    margin-top: 12px;
+}
+
+body.dark-mode .selection-link-menor {
+    color: #c4b5fd;
+}

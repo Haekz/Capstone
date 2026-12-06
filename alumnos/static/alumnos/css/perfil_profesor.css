@@ -130,3 +130,10 @@
 .perfil-prof__reservar:focus-visible {
     background: var(--primary-dark);
 }
+
+/* "Eliminar mi cuenta" en Mis tickets fuera del portal del alumno (profesor, apoderado): sin estilo propio
+   quedaba con el azul del navegador en modo oscuro (1,95:1). El alumno ya tiene el suyo (14_soporte.css). */
+body.dark-mode .tk-privacidad .tk-eliminar,
+body:not(.light-mode)#portal-docente .tk-privacidad .tk-eliminar {
+    color: #fca5a5;
+}

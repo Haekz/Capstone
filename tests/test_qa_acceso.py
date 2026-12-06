@@ -47,21 +47,32 @@ PUBLICAS = {
     # Monitor externo (SCRUM-100): 200 solo si tareas_diarias corrio en las ultimas 26 h; si no, 503.
     'salud',
 }
+# Solo existen con DEBUG=True (lbwus/urls.py, S-21; test_seguridad_s19_s20_s21 prueba que en produccion no estan).
+# Aparecen aqui si lbwus.urls se importo antes de que el corredor fijara DEBUG=False (p. ej. test_aviso_errores lo
+# importa al recolectar), asi que dependian del orden de las pruebas. Muestran la plantilla 404/500 y no tocan datos.
+SOLO_DEBUG = {'test404', 'test500'}
+PUBLICAS |= SOLO_DEBUG
 # Cualquier cuenta con sesion.
 COMUNES = {
     'mis_notificaciones', 'password_change', 'password_change_done',
     # allauth (ver BUG-QA-03 en EmailDeAllauthTests).
     'account_reauthenticate', 'account_email', 'account_change_password', 'socialaccount_connections',
 }
+# Tiempo real (c8ed349 y 45dbff2): 'mis_tickets_actualizaciones' es de quien abre tickets y
+# 'panel_soporte_actualizaciones' de soporte. Las que llevan id ('mi_ticket_actualizaciones',
+# 'soporte_reporte_actualizaciones', 'sala_virtual_chat' y 'sala_virtual_chat_enviar') con un id de relleno dan
+# 404, 401 o 403 a todos: su acceso con objetos reales lo prueban test_soporte_tiempo_real y test_sala_virtual_chat.
 PROPIAS = {
-    'alumno': {'alumno_pag1', 'mis_tickets', 'nuevo_ticket', 'eliminar_cuenta'},
-    'profesor': {'panel_profesor', 'resenas_profesor', 'mis_tickets', 'nuevo_ticket', 'eliminar_cuenta'},
+    'alumno': {'alumno_pag1', 'mis_tickets', 'mis_tickets_actualizaciones', 'nuevo_ticket', 'eliminar_cuenta'},
+    'profesor': {'panel_profesor', 'resenas_profesor', 'mis_tickets', 'mis_tickets_actualizaciones', 'nuevo_ticket',
+                 'eliminar_cuenta'},
     'admin': {'dashboard_admin', 'planes_adm', 'nosotros_adm', 'casos_escalados', 'asignaturas_adm',
               'regis_tutor', 'resenas_moderacion'},
-    'soporte': {'titulos_adm', 'apoderados_revision', 'panel_soporte', 'mensajes_revision', 'requerimientos',
-                'requerimiento_nuevo'},
+    'soporte': {'titulos_adm', 'apoderados_revision', 'panel_soporte', 'panel_soporte_actualizaciones',
+                'mensajes_revision', 'requerimientos', 'requerimiento_nuevo'},
     'apoderado': {'portal_apoderado', 'apoderado_registrar_estudiante', 'apoderado_vincular_estudiante',
-                  'mensajes_apoderado', 'mis_tickets', 'nuevo_ticket', 'eliminar_cuenta'},
+                  'mensajes_apoderado', 'mis_tickets', 'mis_tickets_actualizaciones', 'nuevo_ticket',
+                  'eliminar_cuenta'},
 }
 # Acciones solo POST de un rol que dan 200 al volver a mostrar su formulario con errores (por GET: 405, no son paginas).
 ACCIONES_PROPIAS = {'admin': {'ajustes_admin'}}

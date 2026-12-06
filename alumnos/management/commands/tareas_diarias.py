@@ -30,6 +30,7 @@ TAREAS = (
     'avisar_requerimientos_por_vencer',
     'avisar_entregas_videos',
     'borrar_videos_inactivos',
+    'borrar_chat_sala_vencido',
 )
 
 

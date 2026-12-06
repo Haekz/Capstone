@@ -1,5 +1,8 @@
 """Sala virtual de una clase (Jitsi): quien entra y el profesor que inicia el directo."""
 
+from datetime import timedelta
+
+from django.db import transaction
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
@@ -10,9 +13,14 @@ from django.views.decorators.http import require_GET, require_POST
 from apoderados.permisos import clase_pagada_por_apoderado, debe_renovar_clave
 
 from .decorators import profesor_required_json, sesion_iniciada_required
+from .forms import MensajeSalaForm
 from .models import Clase, Inscripcion, MensajeSalaVirtual, PaqueteClases
 from .roles import PROFESOR, rol_en_sesion
 from .utils import es_menor
+
+# Limite del chat de la sala: mensajes por usuario y clase en los ultimos VENTANA_CHAT segundos.
+LIMITE_CHAT = 20
+VENTANA_CHAT = timedelta(seconds=60)
 
 
 def es_profesor_habilitado_de(clase, user):
@@ -65,6 +73,23 @@ def _autorizar_chat_json(request, clase):
     return None
 
 
+def _mensajes_del_directo(clase):
+    """Los mensajes del directo actual: los de sesiones anteriores se conservan, pero no se muestran.
+    Sin vivo_desde (directos iniciados antes de 0047) eran todos de esta sesion: se borraban al iniciar."""
+    mensajes = MensajeSalaVirtual.objects.filter(clase=clase)
+    return mensajes.filter(creado_en__gte=clase.vivo_desde) if clase.vivo_desde else mensajes
+
+
+def _limite_chat_superado(user, clase):
+    """Si ya envio LIMITE_CHAT mensajes en la clase en los ultimos VENTANA_CHAT (ventana deslizante).
+
+    Se cuentan los mensajes guardados, no un contador en la cache: DatabaseCache.incr() reescribe la clave con el
+    vencimiento por defecto (300 s, alargando el bloqueo con cada intento) y no es atomico entre hilos.
+    """
+    desde = timezone.now() - VENTANA_CHAT
+    return MensajeSalaVirtual.objects.filter(clase=clase, autor=user, creado_en__gte=desde).count() >= LIMITE_CHAT
+
+
 def _nombre_autor(user):
     nombre = (getattr(user, 'first_name', '') or '').strip()
     if nombre:
@@ -102,9 +127,7 @@ def sala_virtual(request, clase_id):
 
     mensajes_iniciales = []
     if clase.en_vivo:
-        ultimos = list(
-            MensajeSalaVirtual.objects.filter(clase=clase).select_related('autor').order_by('-id')[:100]
-        )
+        ultimos = list(_mensajes_del_directo(clase).select_related('autor').order_by('-id')[:100])
         mensajes_iniciales = [
             _serializar_mensaje(m, request.user.id, clase.profesor.user_id)
             for m in reversed(ultimos)
@@ -137,8 +160,9 @@ def iniciar_directo(request, clase_id):
     clase.descripcion_vivo = descripcion
     clase.temas_vivo = temas
     clase.en_vivo = True
-    clase.save(update_fields=['descripcion_vivo', 'temas_vivo', 'en_vivo'])
-    MensajeSalaVirtual.objects.filter(clase=clase).delete()
+    # Un chat nuevo: los mensajes anteriores no se borran (se conservan 30 dias), pero ya no se muestran.
+    clase.vivo_desde = timezone.now()
+    clase.save(update_fields=['descripcion_vivo', 'temas_vivo', 'en_vivo', 'vivo_desde'])
 
     return JsonResponse({'success': True})
 
@@ -150,8 +174,7 @@ def finalizar_directo(request, clase_id):
     if not es_profesor_habilitado_de(clase, request.user):
         return JsonResponse({'success': False, 'message': 'No tienes permiso.'}, status=403)
     clase.en_vivo = False
-    clase.save(update_fields=['en_vivo'])
-    MensajeSalaVirtual.objects.filter(clase=clase).delete()
+    clase.save(update_fields=['en_vivo'])  # los mensajes se conservan 30 dias (borrar_chat_sala_vencido)
     return JsonResponse({'success': True})
 
 
@@ -168,7 +191,7 @@ def mensajes_sala(request, clase_id):
         return JsonResponse({'success': True, 'en_vivo': False, 'mensajes': []})
 
     despues = (request.GET.get('despues') or '').strip()
-    qs = MensajeSalaVirtual.objects.filter(clase=clase).select_related('autor')
+    qs = _mensajes_del_directo(clase).select_related('autor')
     if despues.isdigit():
         nuevos = list(qs.filter(id__gt=int(despues)).order_by('id')[:100])
     else:
@@ -189,22 +212,27 @@ def enviar_mensaje_sala(request, clase_id):
     if error is not None:
         return error
 
-    if not clase.en_vivo:
-        return JsonResponse(
-            {'success': False, 'en_vivo': False, 'message': 'El chat solo está disponible mientras dure la videollamada.'},
-            status=409,
-        )
+    form = MensajeSalaForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({'success': False, 'message': form.errors['texto'][0]}, status=400)
 
-    texto = (request.POST.get('texto') or '').strip()
-    if not texto:
-        return JsonResponse({'success': False, 'message': 'Escribe un mensaje antes de enviar.'}, status=400)
-    if len(texto) > MensajeSalaVirtual.LARGO_MAX:
-        return JsonResponse(
-            {'success': False, 'message': f'El mensaje no puede superar los {MensajeSalaVirtual.LARGO_MAX} caracteres.'},
-            status=400,
-        )
-
-    mensaje = MensajeSalaVirtual.objects.create(clase=clase, autor=request.user, texto=texto)
+    # Se bloquea la fila de la clase hasta guardar (revision de Codex, 06-12): el conteo del limite y la insercion
+    # no se cruzan entre envios simultaneos, y un iniciar/finalizar directo espera a que el mensaje quede guardado,
+    # asi que el mensaje no puede caer en el chat de la sesion siguiente (vivo_desde siempre queda despues).
+    with transaction.atomic():
+        clase = Clase.objects.select_for_update().select_related('profesor').get(pk=clase.pk)
+        if not clase.en_vivo:
+            return JsonResponse(
+                {'success': False, 'en_vivo': False,
+                 'message': 'El chat solo está disponible mientras dure la videollamada.'},
+                status=409,
+            )
+        if _limite_chat_superado(request.user, clase):
+            return JsonResponse(
+                {'success': False, 'message': 'Estás enviando mensajes muy seguido. Espera un momento.'},
+                status=429,
+            )
+        mensaje = MensajeSalaVirtual.objects.create(clase=clase, autor=request.user, texto=form.cleaned_data['texto'])
     return JsonResponse({
         'success': True,
         'en_vivo': True,

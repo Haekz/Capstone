@@ -2616,3 +2616,18 @@ body.dark-mode#portal-alumno .ag-item:hover {
         transform: none;
     }
 }
+
+/* Contraste AA (revision visual 06-12-2026): la materia de "Mis clases" quedaba en 1,85:1 en modo oscuro
+   (morado sobre morado oscuro) y el texto blanco de "Unirse a la Clase" sobre verde claro en 2,54:1 en ambos modos. */
+body.dark-mode#portal-alumno .class-badge {
+    color: #d8b4fe;
+}
+
+/* Solo los verdes de las tarjetas (Unirse, Calificar): las variantes --primary y la paginacion tienen su propio color. */
+#portal-alumno a.btn-join-class.ap-flex-1 {
+    background-color: #047857;
+}
+
+#portal-alumno a.btn-join-class.ap-flex-1:hover {
+    background-color: #065f46;
+}

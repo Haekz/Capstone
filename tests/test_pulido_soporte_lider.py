@@ -18,8 +18,8 @@ class TicketsDelLiderTests(Escenario):
         html = self.pagina(self.lider)
         self.assertIn('sop-tabla-tickets sop-tabla-tickets--mios', html)
         self.assertIn('sop-tabla-tickets sop-tabla-tickets--equipo', html)
-        self.assertIn('Todos los tickets abiertos <span class="sop-cuenta">1</span>', html)
-        self.assertIn('<ul class="sop-equipo">', html)
+        self.assertIn('Todos los tickets abiertos <span class="sop-cuenta" data-panel-cuenta="abiertos">1</span>', html)
+        self.assertIn('<ul class="sop-equipo" data-panel-equipo>', html)
         self.assertIn('<details class="panel sop-registro">', html)
         self.assertIn('aria-label="Estado de los tickets del equipo"', html)
         self.assertIn('Abiertos en el equipo', html)
@@ -45,7 +45,7 @@ class TicketsDelLiderTests(Escenario):
         abrir_ticket(Ticket.APODERADOS, apoderado=crear_apoderado(RUT, Apoderado.REVISION_PENDIENTE))
         otro = Ticket.objects.exclude(pk=self.ticket.pk).get()
         html = self.pagina(self.lider)
-        self.assertIn('Todos los tickets abiertos <span class="sop-cuenta">2</span>', html)
+        self.assertIn('Todos los tickets abiertos <span class="sop-cuenta" data-panel-cuenta="abiertos">2</span>', html)
         self.assertNotIn(f'href="{reverse("soporte_reporte", args=[otro.pk])}"', html)  # exacto: escalar y reasignar comparten el prefijo
         self.assertIn(f'href="{reverse("soporte_escalar", args=[otro.pk])}"', html)
         self.assertIn(f'<span class="sop-ticket-num">#{otro.pk}</span>', html)
@@ -63,7 +63,7 @@ class TicketsDelLiderTests(Escenario):
             with self.subTest(rastro=rastro):
                 self.assertNotIn(rastro, html)
         self.assertIn('aria-label="Estado de tus tickets"', html)
-        self.assertIn('Tickets abiertos <span class="sop-cuenta">1</span>', html)
+        self.assertIn('Tickets abiertos <span class="sop-cuenta" data-panel-cuenta="mias">1</span>', html)
 
     def test_sin_ids_repetidos_en_las_dos_tablas(self):
         html = self.pagina(self.lider)

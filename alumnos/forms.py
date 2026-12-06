@@ -1,6 +1,9 @@
 from django import forms
-from .models import Alumno, Especialidad, Genero, Profesor
 from django.contrib.auth import get_user_model
+
+from mensajes.filtro import exigir_sin_contacto
+
+from .models import Alumno, Especialidad, Genero, MensajeSalaVirtual, Profesor
 
 
 class FiltroClasesForm(forms.Form):
@@ -139,3 +142,20 @@ class AlumnoForm(forms.ModelForm):
             if commit:
                 alumno.save()
         return alumno
+
+
+class MensajeSalaForm(forms.Form):
+    """Mensaje del chat de la sala virtual: no vacio, con largo maximo y sin datos de contacto (hay menores)."""
+
+    texto = forms.CharField(
+        max_length=MensajeSalaVirtual.LARGO_MAX,
+        error_messages={
+            'required': 'Escribe un mensaje antes de enviar.',
+            'max_length': f'El mensaje no puede superar los {MensajeSalaVirtual.LARGO_MAX} caracteres.',
+        },
+    )
+
+    def clean_texto(self):
+        texto = self.cleaned_data['texto']
+        exigir_sin_contacto(texto)  # mensajes/filtro.py: el error no repite el texto del usuario
+        return texto

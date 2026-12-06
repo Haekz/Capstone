@@ -71,6 +71,12 @@ body.dark-mode .prof-tabs {
     border-bottom: 3px solid var(--primary);
 }
 
+/* Contraste AA en modo oscuro: el morado de la pestaña activa quedaba en 3,2:1 sobre la tarjeta */
+body.dark-mode .prof-tab.active,
+body.dark-mode .prof-tab:hover {
+    color: #c4b5fd;
+}
+
 /* esta parte es del contenedor de los formularios dentro de la tarjeta */
 .prof-forms-wrapper {
     padding: 40px;
