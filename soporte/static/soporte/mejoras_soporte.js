@@ -42,15 +42,19 @@
     }
 
     // Bajo cada fecha de vencimiento, una ficha con el plazo en palabras
-    $$('time.sop-vence').forEach(t => {
-        const d = leerFecha(t);
-        if (!d) return;
-        const p = plazo(d);
-        const ficha = document.createElement('span');
-        ficha.className = 'sop-plazo sop-plazo--' + p.tono;
-        ficha.textContent = p.texto;
-        t.after(ficha);
-    });
+    function pintarPlazos(raiz = document) {
+        $$('time.sop-vence', raiz).forEach(t => {
+            if (t.nextElementSibling && t.nextElementSibling.classList.contains('sop-plazo')) return;
+            const d = leerFecha(t);
+            if (!d) return;
+            const p = plazo(d);
+            const ficha = document.createElement('span');
+            ficha.className = 'sop-plazo sop-plazo--' + p.tono;
+            ficha.textContent = p.texto;
+            t.after(ficha);
+        });
+    }
+    pintarPlazos();
 
     /* ── Tickets: banner, fila entera como enlace, filtros ── */
     // Agente: una tabla (sus tickets). Líder: la suya (--mios) y la del equipo (--equipo).
@@ -71,9 +75,12 @@
         hoy.textContent = texto.charAt(0).toUpperCase() + texto.slice(1);
     }
 
-    if (tablaMia && $('#sop-resumen')) {
+    function actualizarBanner() {
+        const tMia = $('.sop-tabla-tickets--mios') || $('.sop-tabla-tickets') || null;
+        const tCifras = $('.sop-tabla-tickets--equipo') || tMia;
+        if (!tMia || !$('#sop-resumen')) return;
         // Cifras: las del equipo si la tabla está en la página; si no, las propias
-        const todos = datosDe(tablaCifras);
+        const todos = datosDe(tCifras);
         const pronto = todos.filter(x => x.p && x.p.tono === 'pronto').length;
         const vencidos = todos.filter(x => x.p && x.p.tono === 'vencido').length;
         $('#sop-n-abiertos').textContent = todos.length;
@@ -84,13 +91,15 @@
         $('#sop-cifras').hidden = false;
 
         // Resumen y siguiente paso: siempre con los tickets propios (los vencidos primero)
-        const mios = datosDe(tablaMia);
+        const mios = datosDe(tMia);
         const n = mios.length;
         const misVencidos = mios.filter(x => x.p && x.p.tono === 'vencido').length;
         const siguiente = mios.filter(x => x.vence && x.enlace).sort((a, b) => a.vence - b.vence)[0];
         let resumen;
+        const btn = $('#sop-siguiente');
         if (!n) {
             resumen = 'No tienes tickets abiertos.';
+            if (btn) btn.hidden = true;
         } else {
             resumen = n === 1 ? 'Tienes 1 ticket abierto' : `Tienes ${n} tickets abiertos`;
             if (misVencidos) resumen += misVencidos === 1 ? (n === 1 ? ' y ya venció' : ' y 1 ya venció') : ` y ${misVencidos} ya vencieron`;
@@ -101,120 +110,162 @@
                 if (siguiente.p.tono === 'vencido') resumen += ` Empieza por el ${num}.`;
                 else if (n === 1) resumen = `Tienes 1 ticket abierto: el ${num}, que ${cuando}.`;
                 else resumen += ` El más urgente es el ${num}: ${cuando}.`;
-                const btn = $('#sop-siguiente');
                 btn.href = siguiente.enlace.getAttribute('href');
                 $('span', btn).textContent = 'Revisar el ticket ' + num;
                 btn.hidden = false;
+            } else if (btn) {
+                btn.hidden = true;
             }
         }
         $('#sop-resumen').textContent = resumen;
     }
+    actualizarBanner();
 
     // La fila entera abre el ticket (los botones y el formulario de la fila siguen funcionando igual)
-    filas.forEach(tr => {
-        const enlace = $('a.sop-ticket', tr);
-        if (!enlace) return;
-        tr.addEventListener('click', ev => {
-            if (ev.target.closest('a, button, input, label, select, form')) return;
-            if (window.getSelection && String(window.getSelection())) return;  // estaba copiando texto
-            enlace.click();
+    function enlazarFilas(raiz = document) {
+        $$('.sop-tabla-tickets', raiz).flatMap(filasDe).forEach(tr => {
+            if (tr.dataset.filaEnlazada === '1') return;
+            tr.dataset.filaEnlazada = '1';
+            const enlace = $('a.sop-ticket', tr);
+            if (!enlace) return;
+            tr.addEventListener('click', ev => {
+                if (ev.target.closest('a, button, input, label, select, form')) return;
+                if (window.getSelection && String(window.getSelection())) return;  // estaba copiando texto
+                enlace.click();
+            });
         });
-    });
+    }
+    enlazarFilas();
 
     // Por tabla: buscador (con más de 5 tickets) y botones por agente (si hay más de uno)
-    tablas.forEach(t => {
-        const panel = t.closest('.panel') || t.parentElement;
-        const propias = filasDe(t);
-        const entrada = $('.sop-filtro input', panel);
-        const sinRes = $('.sop-sin-resultados', panel);
-        const caja = $('.sop-filtro-agentes', panel);
-        let texto = '';
-        let agente = '';
-        const agenteDe = tr => ($('.sop-persona-nombre', tr) || $('.sop-asignado', tr))?.textContent.trim() || '';
-        const aplicar = () => {
-            let visibles = 0;
-            propias.forEach(tr => {
-                const ok = (!texto || normalizar(tr.textContent).includes(texto)) && (!agente || agenteDe(tr) === agente);
-                tr.hidden = !ok;
-                if (ok) visibles++;
-            });
-            if (sinRes) sinRes.hidden = visibles > 0;
-        };
-        if (entrada && propias.length > 5) {
-            entrada.closest('.sop-filtro').hidden = false;
-            entrada.addEventListener('input', () => { texto = normalizar(entrada.value); aplicar(); });
-        }
-        if (caja) {
-            const cuenta = {};
-            propias.forEach(tr => { const a = agenteDe(tr); if (a) cuenta[a] = (cuenta[a] || 0) + 1; });
-            const nombres = Object.keys(cuenta).sort((a, b) => a.localeCompare(b, 'es'));
-            if (nombres.length > 1) {
-                const boton = (valor, etiqueta, n) =>
-                    `<button type="button" class="sop-chip-filtro" data-agente="${esc(valor)}" aria-pressed="${valor === '' ? 'true' : 'false'}">${esc(etiqueta)} <span>${n}</span></button>`;
-                caja.innerHTML = boton('', 'Todos', propias.length) + nombres.map(a => boton(a, a, cuenta[a])).join('');
-                caja.hidden = false;
-                caja.addEventListener('click', ev => {
-                    const b = ev.target.closest('.sop-chip-filtro');
-                    if (!b) return;
-                    agente = b.dataset.agente;
-                    $$('.sop-chip-filtro', caja).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-                    aplicar();
+    function actualizarFiltrosTablas() {
+        $$('.sop-tabla-tickets').forEach(t => {
+            const panel = t.closest('.panel') || t.parentElement;
+            const propias = filasDe(t);
+            const entrada = $('.sop-filtro input', panel);
+            const sinRes = $('.sop-sin-resultados', panel);
+            const caja = $('.sop-filtro-agentes', panel);
+            const agenteDe = tr => ($('.sop-persona-nombre', tr) || $('.sop-asignado', tr))?.textContent.trim() || '';
+            const aplicar = () => {
+                const texto = entrada ? normalizar(entrada.value) : '';
+                const activo = caja ? $('.sop-chip-filtro[aria-pressed="true"]', caja) : null;
+                const agente = activo ? (activo.dataset.agente || '') : '';
+                let visibles = 0;
+                propias.forEach(tr => {
+                    const ok = (!texto || normalizar(tr.textContent).includes(texto)) && (!agente || agenteDe(tr) === agente);
+                    tr.hidden = !ok;
+                    if (ok) visibles++;
                 });
+                if (sinRes) sinRes.hidden = visibles > 0;
+            };
+            if (entrada) {
+                entrada.closest('.sop-filtro').hidden = propias.length <= 5;
+                if (!entrada.dataset.filtroEnlazado) {
+                    entrada.dataset.filtroEnlazado = '1';
+                    entrada.addEventListener('input', aplicar);
+                }
             }
-        }
-    });
+            if (caja) {
+                const seleccionado = $('.sop-chip-filtro[aria-pressed="true"]', caja)?.dataset.agente || '';
+                const cuenta = {};
+                propias.forEach(tr => { const a = agenteDe(tr); if (a) cuenta[a] = (cuenta[a] || 0) + 1; });
+                const nombres = Object.keys(cuenta).sort((a, b) => a.localeCompare(b, 'es'));
+                if (nombres.length > 1) {
+                    const elegir = cuenta[seleccionado] ? seleccionado : '';
+                    const boton = (valor, etiqueta, n) =>
+                        `<button type="button" class="sop-chip-filtro" data-agente="${esc(valor)}" aria-pressed="${valor === elegir ? 'true' : 'false'}">${esc(etiqueta)} <span>${n}</span></button>`;
+                    caja.innerHTML = boton('', 'Todos', propias.length) + nombres.map(a => boton(a, a, cuenta[a])).join('');
+                    caja.hidden = false;
+                } else {
+                    caja.innerHTML = '';
+                    caja.hidden = true;
+                }
+                if (!caja.dataset.filtroEnlazado) {
+                    caja.dataset.filtroEnlazado = '1';
+                    caja.addEventListener('click', ev => {
+                        const b = ev.target.closest('.sop-chip-filtro');
+                        if (!b) return;
+                        $$('.sop-chip-filtro', caja).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+                        aplicar();
+                    });
+                }
+            }
+            aplicar();
+        });
+    }
+    actualizarFiltrosTablas();
 
     /* ── Reasignar: el botón se activa solo si eliges a otro agente ── */
-    $$('form.sop-reasignar').forEach(form => {
-        const sel = $('select', form);
-        const btn = $('button[type="submit"]', form);
-        if (!sel || !btn) return;
-        const actual = sel.value;
-        const original = btn.innerHTML;
-        const revisar = () => {
-            btn.disabled = sel.value === actual;
-            btn.title = btn.disabled ? 'Elige otro agente para reasignar' : '';
-            btn.classList.toggle('sop-btn--primario', !btn.disabled);
-        };
-        sel.addEventListener('change', revisar);
-        revisar();
-        form.addEventListener('submit', ev => {
-            if (sel.value === actual || form.dataset.enviando) { ev.preventDefault(); return; }
-            form.dataset.enviando = '1';
-            btn.disabled = true;
-            btn.innerHTML = '<i class="bi bi-hourglass-split" aria-hidden="true"></i> Reasignando…';
+    function enlazarReasignar(raiz = document) {
+        $$('form.sop-reasignar', raiz).forEach(form => {
+            if (form.dataset.reasignarEnlazado === '1') return;
+            form.dataset.reasignarEnlazado = '1';
+            const sel = $('select', form);
+            const btn = $('button[type="submit"]', form);
+            if (!sel || !btn) return;
+            const actual = sel.value;
+            const original = btn.innerHTML;
+            btn.dataset.textoOriginal = original;
+            const revisar = () => {
+                btn.disabled = sel.value === actual;
+                btn.title = btn.disabled ? 'Elige otro agente para reasignar' : '';
+                btn.classList.toggle('sop-btn--primario', !btn.disabled);
+            };
+            sel.addEventListener('change', revisar);
+            revisar();
+            form.addEventListener('submit', ev => {
+                if (sel.value === actual || form.dataset.enviando) { ev.preventDefault(); return; }
+                form.dataset.enviando = '1';
+                btn.disabled = true;
+                btn.innerHTML = '<i class="bi bi-hourglass-split" aria-hidden="true"></i> Reasignando…';
+            });
+            window.addEventListener('pageshow', () => { delete form.dataset.enviando; btn.innerHTML = original; revisar(); });
         });
-        window.addEventListener('pageshow', () => { delete form.dataset.enviando; btn.innerHTML = original; revisar(); });
-    });
+    }
+    enlazarReasignar();
 
     /* ── Equipo: categorías resumidas y barra de carga ── */
-    const agentes = $$('.sop-agente');
-    const maxCarga = Math.max(1, ...agentes.map(a => parseInt($('.sop-carga-n', a)?.textContent, 10) || 0));
-    agentes.forEach(a => {
-        const n = parseInt($('.sop-carga-n', a)?.textContent, 10) || 0;
-        const barra = $('.sop-carga-barra > span', a);
-        if (barra) barra.style.width = Math.round(n / maxCarga * 100) + '%';
-        const cats = $('.sop-agente-cats', a);
-        const chips = cats ? $$('.badge', cats) : [];
-        const VISIBLES = 4;
-        if (chips.length > VISIBLES + 1) {
-            const extra = chips.slice(VISIBLES);
-            extra.forEach(c => { c.hidden = true; });
-            const mas = document.createElement('button');
-            mas.type = 'button';
-            mas.className = 'sop-cats-mas';
-            mas.setAttribute('aria-expanded', 'false');
-            const etiqueta = () => mas.getAttribute('aria-expanded') === 'true' ? 'Ver menos' : `+${extra.length} más`;
-            mas.textContent = etiqueta();
-            mas.addEventListener('click', () => {
-                const abrir = mas.getAttribute('aria-expanded') !== 'true';
-                extra.forEach(c => { c.hidden = !abrir; });
-                mas.setAttribute('aria-expanded', String(abrir));
+    function pintarEquipo(raiz = document) {
+        const agentes = $$('.sop-agente', raiz);
+        const maxCarga = Math.max(1, ...agentes.map(a => parseInt($('.sop-carga-n', a)?.textContent, 10) || 0));
+        agentes.forEach(a => {
+            const n = parseInt($('.sop-carga-n', a)?.textContent, 10) || 0;
+            const barra = $('.sop-carga-barra > span', a);
+            if (barra) barra.style.width = Math.round(n / maxCarga * 100) + '%';
+            const cats = $('.sop-agente-cats', a);
+            if (!cats || cats.dataset.catsEnlazado === '1') return;
+            cats.dataset.catsEnlazado = '1';
+            const chips = $$('.badge', cats);
+            const VISIBLES = 4;
+            if (chips.length > VISIBLES + 1) {
+                const extra = chips.slice(VISIBLES);
+                extra.forEach(c => { c.hidden = true; });
+                const mas = document.createElement('button');
+                mas.type = 'button';
+                mas.className = 'sop-cats-mas';
+                mas.setAttribute('aria-expanded', 'false');
+                const etiqueta = () => mas.getAttribute('aria-expanded') === 'true' ? 'Ver menos' : `+${extra.length} más`;
                 mas.textContent = etiqueta();
-            });
-            cats.append(mas);
-        }
-    });
+                mas.addEventListener('click', () => {
+                    const abrir = mas.getAttribute('aria-expanded') !== 'true';
+                    extra.forEach(c => { c.hidden = !abrir; });
+                    mas.setAttribute('aria-expanded', String(abrir));
+                    mas.textContent = etiqueta();
+                });
+                cats.append(mas);
+            }
+        });
+    }
+    pintarEquipo();
+
+    window.soporteReenlazarPanel = function (raiz = document) {
+        pintarPlazos(raiz);
+        actualizarBanner();
+        enlazarFilas(raiz);
+        actualizarFiltrosTablas();
+        enlazarReasignar(raiz);
+        pintarEquipo(raiz);
+    };
 
     /* ── Registros plegables: cuántas filas trae cada uno ── */
     $$('details.sop-registro').forEach(d => {
@@ -373,6 +424,7 @@
             }
 
             if (boton) {
+                if (!boton.dataset.textoOriginal) boton.dataset.textoOriginal = textoBoton || boton.innerHTML;
                 boton.disabled = true;
                 const enCurso = escalar ? 'Escalando…' : ($('[name="autoridad"]', form) ? 'Registrando…' : 'Enviando…');
                 boton.innerHTML = '<i class="bi bi-hourglass-split" aria-hidden="true"></i> ' + enCurso;

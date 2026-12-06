@@ -1,0 +1,20 @@
+{% for t in mis_tickets %}
+{% if t.es_conversacion %}{% url 'soporte_reporte' t.pk as revisar %}{% elif t.categoria == 'titulos' or t.categoria == 'especializaciones' %}{% url 'titulos_adm' as revisar %}{% else %}{% url 'apoderados_revision' as revisar %}{% endif %}
+<tr>
+    <td data-label="Ticket">
+        <a class="sop-ticket" href="{{ revisar }}">
+            <span class="sop-ticket-num">#{{ t.pk }}</span>
+            <span class="sop-ticket-asunto">{{ t.asunto }}</span>
+        </a> <span class="badge">{{ t.estado_revision_display }}</span>{% if t.escalados %} <span class="badge">Escalado</span>{% endif %}
+    </td>
+    <td data-label="Categoría"><span class="badge sop-categoria">{{ t.get_categoria_display }}</span></td>
+    <td data-label="Abierto el"><time datetime="{{ t.creado|date:'Y-m-d\TH:i' }}">{{ t.creado|date:"d-m-Y H:i" }}</time></td>
+    <td data-label="Vence"><time class="sop-vence" datetime="{{ t.vence|date:'Y-m-d\TH:i' }}">{{ t.vence|date:"d-m-Y H:i" }}</time>{% if t.atrasado %} <span class="badge">Atrasado</span>{% endif %}</td>
+    <td class="sop-acciones">
+        <a class="sop-btn sop-btn--primario" href="{{ revisar }}">Revisar</a>
+        <a class="sop-btn" href="{% url 'soporte_escalar' t.pk %}" aria-label="Escalar el ticket #{{ t.pk }}">Escalar</a>
+    </td>
+</tr>
+{% empty %}
+<tr><td colspan="5">No tienes tickets abiertos.</td></tr>
+{% endfor %}

@@ -13,18 +13,18 @@
 
 <a class="sop-volver" href="{% url 'panel_soporte' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {% if agente.es_lider %}Volver a los tickets{% else %}Volver a mis tickets{% endif %}</a>
 
-<div class="sop-detalle">
+<div class="sop-detalle" data-ticket-rt="{% url 'soporte_reporte_actualizaciones' ticket.pk %}" data-ticket-modo="soporte">
 <div class="sop-detalle-main">
 <div class="panel">
     <header class="sop-detalle-cabecera">
         <h2 class="sop-detalle-titulo">{{ ticket.asunto }}</h2>
         <ul class="sop-chips" aria-label="Estado">
-            <li class="sop-chip sop-chip--estado">{{ ticket.estado_revision_display }}</li>
+            <li class="sop-chip sop-chip--estado" data-ticket-estado-chip>{{ ticket.estado_revision_display }}</li>
         </ul>
     </header>
 
     {% if propio or agente.es_lider %}
-    <form method="post" action="{% url 'soporte_cambiar_estado' ticket.pk %}" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px 20px; border-bottom:1px solid var(--border);">
+    <form method="post" action="{% url 'soporte_cambiar_estado' ticket.pk %}" data-ticket-estado-form style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px 20px; border-bottom:1px solid var(--border);">
         {% csrf_token %}
         <span style="font-size:0.85rem; color:var(--text-secondary); font-weight:600;">Estado:</span>
         <button type="submit" name="estado_gestion" value="pendiente" class="sop-btn{% if ticket.estado_revision == 'pendiente' %} sop-btn--primario{% endif %}">Pendiente</button>
@@ -53,11 +53,15 @@
         {% include 'soporte/_conversacion.html' with soporte_ve=True %}
     </section>
 
+    <div data-ticket-formulario-wrap>
     {% if form %}
     {% include 'soporte/_formulario_mensaje.html' with clase_boton='btn-primary' %}
     {% elif ticket.estado == 'abierto' %}
     <p class="sop-aviso sop-aviso--pie"><i class="bi bi-info-circle-fill" aria-hidden="true"></i> <span>Solo el agente asignado responde. Para responder, reasígnatelo desde el <a href="{% url 'panel_soporte' %}">panel</a>.</span></p>
+    {% else %}
+    <p class="sop-aviso sop-aviso--pie"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span>Este ticket está cerrado.</span></p>
     {% endif %}
+    </div>
 </div>
 </div>
 
@@ -73,11 +77,11 @@
         {% if ticket.estudiante %}<div><dt>Estudiante</dt><dd>{{ ticket.estudiante.user.first_name }} <span class="sop-correo">Su apoderado abrió el ticket</span></dd></div>{% endif %}
         <div><dt>Abierto el</dt><dd><time datetime="{{ ticket.creado|date:'Y-m-d\TH:i' }}">{{ ticket.creado|date:"d-m-Y H:i" }}</time></dd></div>
         <div><dt>Vence</dt><dd><time class="sop-vence" datetime="{{ ticket.vence|date:'Y-m-d\TH:i' }}">{{ ticket.vence|date:"d-m-Y H:i" }}</time>{% if ticket.atrasado %} <span class="badge">Atrasado</span>{% endif %}</dd></div>
-        <div><dt>Asignado a</dt><dd>{{ ticket.asignado.nombre|default:"Sin asignar" }}</dd></div>
+        <div><dt>Asignado a</dt><dd data-ticket-asignado>{{ ticket.asignado.nombre|default:"Sin asignar" }}</dd></div>
     </dl>
 </div>
 {% if ticket.estado == 'abierto' %}
-<div class="panel sop-ficha sop-ficha--escalar">
+<div class="panel sop-ficha sop-ficha--escalar" data-ticket-escalar>
     <h3 class="sop-ficha-titulo"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i> ¿Es un caso grave?</h3>
     <p>Si hay un tema legal, un posible delito o un menor en riesgo, pásalo {% if agente.es_lider %}a un administrador{% else %}al líder de soporte{% endif %}.</p>
     <a class="sop-btn" href="{% url 'soporte_escalar' ticket.pk %}"><i class="bi bi-arrow-up-circle" aria-hidden="true"></i> Escalar o ver historial</a>

@@ -1,0 +1,10 @@
+{% for s in asignaciones %}
+<tr>
+    <td>{{ s.fecha|date:"d-m-Y H:i" }}</td>
+    <td>#{{ s.ticket_id }} <small>{{ s.ticket.get_categoria_display }}</small></td>
+    <td>{{ s.agente.nombre|default:"Cuenta eliminada" }}</td>
+    <td>{% if s.autor %}{{ s.autor.first_name }}{% else %}Automática{% endif %}</td>
+</tr>
+{% empty %}
+<tr><td colspan="4">Todavía no hay asignaciones.</td></tr>
+{% endfor %}

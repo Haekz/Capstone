@@ -98,6 +98,7 @@
                 }
                 const boton = $('button[type="submit"]', form);
                 if (boton) {
+                    if (!boton.dataset.textoOriginal) boton.dataset.textoOriginal = boton.innerHTML;
                     boton.disabled = true;
                     boton.innerHTML = '<i class="bi bi-hourglass-split" aria-hidden="true"></i> Enviando…';
                 }

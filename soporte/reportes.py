@@ -6,14 +6,18 @@ el detalle lo ve el agente que tiene el ticket abierto o un lider (que supervisa
 todos); responde y cierra solo el agente asignado.
 """
 
+import hashlib
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from alumnos.decorators import soporte_required
 from alumnos.models import PaqueteClases, VideoCompartido
@@ -27,20 +31,68 @@ from .permisos import (agente_en_sesion, categorias_que_reporta, estudiantes_que
 from .tickets import abrir_reporte, agregar_mensaje, cambiar_estado_gestion, cerrar_sin_respuesta, tomar_si_sin_asignar
 
 
-def _publicar(request, ticket, form, de_soporte):
-    """Guarda la respuesta de un formulario enviado y valido. True si hubo envio."""
-    if request.method != 'POST' or form is None or not form.is_valid():
-        return False
+def _es_ajax(request):
+    return request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+
+
+def _serializar_mensaje(mensaje, soporte_ve=False):
+    if soporte_ve:
+        autor = (f'{mensaje.autor.first_name or "Soporte"} (soporte)' if mensaje.de_soporte
+                 else (mensaje.autor.first_name if mensaje.autor_id and mensaje.autor.first_name else 'Usuario'))
+    else:
+        autor = 'Equipo de soporte LBWUS' if mensaje.de_soporte else 'Tú'
+    return {
+        'id': mensaje.pk,
+        'texto': mensaje.texto,
+        'hora': timezone.localtime(mensaje.fecha).strftime('%d-%m-%Y %H:%M'),
+        'autor': autor,
+        'de_soporte': mensaje.de_soporte,
+    }
+
+
+def _serializar_estado_ticket(ticket, propio=None):
+    datos = {
+        'estado': ticket.estado,
+        'estado_gestion': ticket.estado_revision,
+        'estado_display': ticket.estado_revision_display,
+        'abierto': ticket.estado == Ticket.ABIERTO,
+        'asignado': ticket.asignado.nombre if ticket.asignado_id else None,
+        'respondido': bool(ticket.respondido),
+    }
+    if propio is not None:
+        datos['propio'] = propio
+    return datos
+
+
+def _primer_error_form(form):
+    for errores in form.errors.values():
+        if errores:
+            return errores[0]
+    return 'Revisa los datos del formulario.'
+
+
+def _guardar_respuesta(ticket, user, form, de_soporte):
+    """Guarda la respuesta de un formulario valido. Devuelve (mensaje, error)."""
     datos = form.cleaned_data
     try:
         if datos.get('sin_respuesta'):
             cerrar_sin_respuesta(ticket)
-        else:
-            agregar_mensaje(ticket, request.user, datos['texto'], de_soporte, cerrar=datos.get('cerrar', False))
-    except ValidationError as error:  # se cerro mientras escribia
-        messages.error(request, error.messages[0])
+            return None, None
+        mensaje = agregar_mensaje(ticket, user, datos['texto'], de_soporte, cerrar=datos.get('cerrar', False))
+        return mensaje, None
+    except ValidationError as error:
+        return None, error.messages[0]
+
+
+def _publicar(request, ticket, form, de_soporte):
+    """Guarda la respuesta de un formulario enviado y valido. True si hubo envio."""
+    if request.method != 'POST' or form is None or not form.is_valid():
+        return False
+    _, error = _guardar_respuesta(ticket, request.user, form, de_soporte)
+    if error:  # se cerro mientras escribia
+        messages.error(request, error)
     else:
-        messages.success(request, 'Ticket cerrado sin respuesta.' if datos.get('sin_respuesta')
+        messages.success(request, 'Ticket cerrado sin respuesta.' if form.cleaned_data.get('sin_respuesta')
                          else 'Respuesta enviada.')
     return True
 
@@ -63,6 +115,32 @@ def mis_tickets(request):
     tickets = _tickets_del_usuario(request).order_by('-creado', '-id')
     return render(request, 'soporte/mis_tickets.html',
                   {'tickets': tickets, **contexto_de_marco(request, seccion='ayuda')})
+
+
+@never_cache
+@require_GET
+@reporta_required
+def mis_tickets_actualizaciones(request):
+    tickets = list(_tickets_del_usuario(request).order_by('-creado', '-id'))
+    marco = contexto_de_marco(request, seccion='ayuda')
+    firma = '|'.join(
+        f'{t.pk}:{t.estado}:{t.estado_gestion}:{int(bool(t.respondido))}:{t.titulo}:{t.vence.isoformat()}'
+        for t in tickets
+    )
+    version = hashlib.sha256(firma.encode()).hexdigest()[:16]
+    if request.GET.get('v') == version:
+        return JsonResponse({'cambio': False, 'v': version})
+    html = render_to_string(
+        'soporte/_mis_tickets_lista.html',
+        {'tickets': tickets, **marco},
+        request=request,
+    )
+    return JsonResponse({
+        'cambio': True,
+        'v': version,
+        'count': len(tickets),
+        'html': html,
+    })
 
 
 @never_cache
@@ -134,18 +212,48 @@ def _inicial_de_video(request, video_id):
 @never_cache
 @reporta_required
 def mi_ticket(request, id_ticket):
-    ticket = get_object_or_404(_tickets_del_usuario(request), pk=id_ticket)
-    form = (
-        MensajeForm(request.POST or None)
-        if ticket.estado == Ticket.ABIERTO and ticket.autor_id == request.user.pk
-        else None
-    )
+    ticket = get_object_or_404(_tickets_del_usuario(request).select_related('asignado__user'), pk=id_ticket)
+    puede_responder = ticket.estado == Ticket.ABIERTO and ticket.autor_id == request.user.pk
+    form = MensajeForm(request.POST or None) if puede_responder else None
     if form is not None:
         form.fields['texto'].widget.attrs['placeholder'] = 'Agrega información o responde al equipo de soporte'
+    if request.method == 'POST' and _es_ajax(request):
+        if form is None:
+            return JsonResponse({'success': False, 'error': 'Este ticket ya está cerrado.'}, status=400)
+        if not form.is_valid():
+            return JsonResponse({'success': False, 'error': _primer_error_form(form)}, status=400)
+        mensaje, error = _guardar_respuesta(ticket, request.user, form, de_soporte=False)
+        if error:
+            return JsonResponse({'success': False, 'error': error}, status=400)
+        ticket.refresh_from_db()
+        return JsonResponse({
+            'success': True,
+            'mensaje': _serializar_mensaje(mensaje, soporte_ve=False) if mensaje else None,
+            **_serializar_estado_ticket(ticket),
+            'puede_responder': ticket.estado == Ticket.ABIERTO and ticket.autor_id == request.user.pk,
+        })
     if _publicar(request, ticket, form, de_soporte=False):
         return redirect('mi_ticket', ticket.pk)
     return render(request, 'soporte/mi_ticket.html',
                   _contexto(ticket, form, **contexto_de_marco(request, seccion='ayuda')))
+
+
+@never_cache
+@require_GET
+@reporta_required
+def mi_ticket_actualizaciones(request, id_ticket):
+    ticket = get_object_or_404(_tickets_del_usuario(request).select_related('asignado__user'), pk=id_ticket)
+    despues = (request.GET.get('despues') or '').strip()
+    qs = ticket.mensajes.select_related('autor')
+    if despues.isdigit():
+        nuevos = list(qs.filter(pk__gt=int(despues)).order_by('fecha', 'pk')[:100])
+    else:
+        nuevos = list(qs.order_by('fecha', 'pk')[:100])
+    return JsonResponse({
+        'mensajes': [_serializar_mensaje(m, soporte_ve=False) for m in nuevos],
+        **_serializar_estado_ticket(ticket),
+        'puede_responder': ticket.estado == Ticket.ABIERTO and ticket.autor_id == request.user.pk,
+    })
 
 
 @never_cache
@@ -158,12 +266,47 @@ def ver_reporte(request, id_ticket):
     propio = tickets_del_agente(request).filter(pk=ticket.pk).exists()
     formulario = RespuestaContactoForm if ticket.contacto_id else RespuestaForm
     form = formulario(request.POST or None) if propio else None
+    if request.method == 'POST' and _es_ajax(request):
+        if form is None:
+            return JsonResponse({'success': False, 'error': 'Solo el agente asignado puede responder este ticket.'}, status=403)
+        if not form.is_valid():
+            return JsonResponse({'success': False, 'error': _primer_error_form(form)}, status=400)
+        tomar_si_sin_asignar(ticket, agente)
+        mensaje, error = _guardar_respuesta(ticket, request.user, form, de_soporte=True)
+        if error:
+            return JsonResponse({'success': False, 'error': error}, status=400)
+        ticket.refresh_from_db()
+        propio_actual = tickets_del_agente(request).filter(pk=ticket.pk).exists()
+        return JsonResponse({
+            'success': True,
+            'mensaje': _serializar_mensaje(mensaje, soporte_ve=True) if mensaje else None,
+            **_serializar_estado_ticket(ticket, propio=propio_actual),
+        })
     if request.method == 'POST' and form is not None and form.is_valid():
         tomar_si_sin_asignar(ticket, agente)
     if _publicar(request, ticket, form, de_soporte=True):
         # Cerrado ya no es del agente: vuelve a su panel en vez de un 404.
         return redirect('soporte_reporte', ticket.pk) if ticket.estado == Ticket.ABIERTO else redirect('panel_soporte')
     return render(request, 'soporte/reporte.html', _contexto(ticket, form, agente=agente, propio=propio))
+
+
+@never_cache
+@require_GET
+@soporte_required
+def ver_reporte_actualizaciones(request, id_ticket):
+    ticket = get_object_or_404(tickets_visibles(request).select_related('asignado__user'),
+                               Q(autor__isnull=False) | Q(contacto__isnull=False), pk=id_ticket)
+    despues = (request.GET.get('despues') or '').strip()
+    qs = ticket.mensajes.select_related('autor')
+    if despues.isdigit():
+        nuevos = list(qs.filter(pk__gt=int(despues)).order_by('fecha', 'pk')[:100])
+    else:
+        nuevos = list(qs.order_by('fecha', 'pk')[:100])
+    propio = tickets_del_agente(request).filter(pk=ticket.pk).exists()
+    return JsonResponse({
+        'mensajes': [_serializar_mensaje(m, soporte_ve=True) for m in nuevos],
+        **_serializar_estado_ticket(ticket, propio=propio),
+    })
 
 
 @require_POST
@@ -173,11 +316,19 @@ def cambiar_estado(request, id_ticket):
     ticket = get_object_or_404(tickets_visibles(request), Q(autor__isnull=False) | Q(contacto__isnull=False), pk=id_ticket)
     propio = tickets_del_agente(request).filter(pk=ticket.pk).exists()
     if not (propio or agente.es_lider):
+        if _es_ajax(request):
+            return JsonResponse({'success': False, 'error': 'No tienes permiso para cambiar el estado.'}, status=403)
         return redirect('soporte_reporte', ticket.pk)
     try:
         cambiar_estado_gestion(ticket, request.POST.get('estado_gestion', ''), agente=agente)
     except ValidationError as error:
+        if _es_ajax(request):
+            return JsonResponse({'success': False, 'error': error.messages[0]}, status=400)
         messages.error(request, error.messages[0])
     else:
+        if _es_ajax(request):
+            ticket.refresh_from_db()
+            propio_actual = tickets_del_agente(request).filter(pk=ticket.pk).exists()
+            return JsonResponse({'success': True, **_serializar_estado_ticket(ticket, propio=propio_actual)})
         messages.success(request, f'Ticket #{ticket.pk} marcado como «{ticket.estado_revision_display}».')
     return redirect('soporte_reporte', ticket.pk) if (ticket.estado == Ticket.ABIERTO or agente.es_lider) else redirect('panel_soporte')

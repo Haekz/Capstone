@@ -131,7 +131,7 @@ def agregar_mensaje(ticket, autor, texto, de_soporte, cerrar=False):
     con el texto, porque no tiene donde leerlo (soporte/correo.avisar_respuesta)."""
     _exigir_abierto(ticket)
     with transaction.atomic():
-        Mensaje.objects.create(ticket=ticket, autor=autor, texto=texto, de_soporte=de_soporte)
+        mensaje = Mensaje.objects.create(ticket=ticket, autor=autor, texto=texto, de_soporte=de_soporte)
         if de_soporte:
             Ticket.objects.filter(pk=ticket.pk, respondido__isnull=True).update(respondido=timezone.now())
         if cerrar:
@@ -141,6 +141,7 @@ def agregar_mensaje(ticket, autor, texto, de_soporte, cerrar=False):
             transaction.on_commit(lambda: avisar_respuesta(ticket, texto))
         elif ticket.asignado_id:
             transaction.on_commit(lambda: avisar_contestacion(ticket))
+        return mensaje
 
 
 def reasignar(ticket, agente, autor):

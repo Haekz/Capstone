@@ -4,13 +4,17 @@ Las revisiones en si (documentos y decisiones) siguen en su pantalla de siempre
 (apoderados_revision, titulos_adm), filtradas por los tickets del agente.
 """
 
+import hashlib
+
 from django.contrib import messages
 from django.contrib.auth import logout as auth_logout
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from alumnos.decorators import soporte_required
 
@@ -53,20 +57,95 @@ def panel(request):
     return render(request, 'soporte/panel.html', contexto)
 
 
+def _firma_panel(mis_tickets, abiertos=None, asignaciones=None):
+    partes = [
+        f'M:{t.pk}:{t.estado_gestion}:{t.asignado_id}:{t.escalados}:{int(bool(t.respondido))}'
+        for t in mis_tickets
+    ]
+    if abiertos is not None:
+        partes.extend(
+            f'A:{t.pk}:{t.estado_gestion}:{t.asignado_id}:{t.escalados}:{int(bool(t.respondido))}'
+            for t in abiertos
+        )
+    if asignaciones is not None:
+        partes.extend(f'S:{s.pk}' for s in asignaciones)
+    return hashlib.sha256('|'.join(partes).encode()).hexdigest()[:16]
+
+
+@never_cache
+@require_GET
+@soporte_required
+def panel_actualizaciones(request):
+    agente = agente_en_sesion(request)
+    mis_tickets = list(_para_la_tabla(tickets_del_agente(request)))
+    supervision = _supervision() if agente.es_lider else {}
+    version = _firma_panel(
+        mis_tickets,
+        supervision.get('abiertos'),
+        supervision.get('asignaciones'),
+    )
+    if request.GET.get('v') == version:
+        return JsonResponse({'cambio': False, 'v': version})
+
+    datos = {
+        'cambio': True,
+        'v': version,
+        'mis_tickets_count': len(mis_tickets),
+        'mis_tickets_html': render_to_string(
+            'soporte/_panel_filas_mias.html',
+            {'mis_tickets': mis_tickets},
+            request=request,
+        ),
+    }
+    if agente.es_lider:
+        abiertos = supervision['abiertos']
+        datos['abiertos_count'] = len(abiertos)
+        datos['abiertos_html'] = render_to_string(
+            'soporte/_panel_filas_equipo.html',
+            {'abiertos': abiertos},
+            request=request,
+        )
+        datos['equipo_html'] = render_to_string(
+            'soporte/_panel_equipo.html',
+            {'equipo': supervision['equipo']},
+            request=request,
+        )
+        datos['asignaciones_html'] = render_to_string(
+            'soporte/_panel_asignaciones.html',
+            {'asignaciones': supervision['asignaciones']},
+            request=request,
+        )
+    return JsonResponse(datos)
+
+
 @require_POST
 @lider_required
 def reasignar_ticket(request, id_ticket):
+    es_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
     ticket = get_object_or_404(Ticket, pk=id_ticket)
     form = ReasignarForm(request.POST)
     if not form.is_valid():
-        messages.error(request, next(iter(form.errors.values()))[0])
+        error = next(iter(form.errors.values()))[0]
+        if es_ajax:
+            return JsonResponse({'success': False, 'error': error}, status=400)
+        messages.error(request, error)
         return redirect('panel_soporte')
     agente = form.cleaned_data['agente']
     try:
         reasignar(ticket, agente, request.user)
-        messages.success(request, f'Ticket #{ticket.pk} asignado a {agente.nombre}.')
     except ValidationError as error:
+        if es_ajax:
+            return JsonResponse({'success': False, 'error': error.messages[0]}, status=400)
         messages.error(request, error.messages[0])
+    else:
+        if es_ajax:
+            return JsonResponse({
+                'success': True,
+                'ticket_id': ticket.pk,
+                'asignado': agente.nombre,
+                'asignado_id': agente.pk,
+            })
+        messages.success(request, f'Ticket #{ticket.pk} asignado a {agente.nombre}.')
     return redirect('panel_soporte')
 
 
