@@ -15,7 +15,7 @@ from soporte.models import Ticket
 
 from . import paquetes
 from .aceptacion import VERSION
-from .models import Inscripcion, SolicitudClaseExtra
+from .models import Inscripcion, MensajeSalaVirtual, SolicitudClaseExtra
 
 
 def _horas(plazo):
@@ -42,6 +42,7 @@ def privacidad(request):
         'actualizado': VERSION,
         'dias_documentos': Documento.VIGENCIA.days,
         'dias_mensajes': DIAS_SIN_ACTIVIDAD,
+        'dias_chat_sala': MensajeSalaVirtual.DIAS_CONSERVACION,
         'meses_observaciones': settings.OBSERVACIONES_MESES,
         'dias_habiles_eliminacion': Ticket.DIAS_HABILES[Ticket.PRIVACIDAD],
     }

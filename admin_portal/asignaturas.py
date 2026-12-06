@@ -3,6 +3,8 @@
 Las reglas estan en alumnos/catalogo.py; aqui solo se muestran y se reciben los formularios.
 """
 
+import unicodedata
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Count
@@ -15,11 +17,17 @@ from alumnos.decorators import admin_required
 from alumnos.models import Asignatura
 
 
+def clave_alfabetica(nombre):
+    """Sin tildes ni mayusculas: en PostgreSQL, order_by('nombre') dejaba "Álgebra" despues de "Física"."""
+    texto = unicodedata.normalize('NFKD', nombre)
+    return ''.join(c for c in texto if not unicodedata.combining(c)).casefold()
+
+
 @never_cache
 @admin_required
 def asignaturas_adm(request):
     usadas = catalogo.en_uso()
-    asignaturas = Asignatura.objects.annotate(clases=Count('clase')).order_by('nombre')
+    asignaturas = sorted(Asignatura.objects.annotate(clases=Count('clase')), key=lambda a: (clave_alfabetica(a.nombre), a.pk))
     return render(request, 'admin_portal/asignaturas_adm.html', {
         'asignaturas': [(a, a.pk in usadas) for a in asignaturas],
         'largo_maximo': catalogo.LARGO,

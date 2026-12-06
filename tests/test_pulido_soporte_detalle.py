@@ -19,12 +19,12 @@ class DetalleComoLaCopiaTests(Escenario):
         html = self.pagina()
         self.assertIn('<a class="sop-volver" href="' + reverse('panel_soporte') + '">', html)
         self.assertIn('<h2 class="sop-detalle-titulo">Cobro doble</h2>', html)
-        self.assertIn('<li class="sop-chip sop-chip--estado">Abierto</li>', html)
+        self.assertIn('<li class="sop-chip sop-chip--estado" data-ticket-estado-chip>Pendiente</li>', html)
         self.assertIn('<span>Lo que nos contó</span>', html)
         self.assertIn(DESCRIPCION, html)
         self.assertIn('<h3 class="sop-ficha-titulo">Detalles</h3>', html)
         self.assertIn('<dt>Abierto por</dt>', html)
-        self.assertIn('<dt>Asignado a</dt><dd>' + self.agente.nombre, html)
+        self.assertIn('<dt>Asignado a</dt><dd data-ticket-asignado>' + self.agente.nombre, html)
 
     def test_el_avatar_lleva_la_inicial_de_quien_escribio(self):
         inicial = self.ticket.autor.first_name[:1].upper()
@@ -38,13 +38,13 @@ class DetalleComoLaCopiaTests(Escenario):
         self.assertIn('<li class="sop-sin-respuestas">Todavía no hay respuestas.</li>', self.pagina())
         self.client.post(reverse('soporte_reporte', args=[self.ticket.pk]), {'texto': 'Ya lo estamos revisando.'})
         html = self.pagina()
-        self.assertIn('<ol class="sop-respuestas">', html)
+        self.assertIn('<ol class="sop-respuestas" data-ticket-mensajes>', html)
         self.assertIn('Ya lo estamos revisando.', html)
         self.assertIn(f'{self.agente.user.first_name} (soporte)', html)
         self.assertNotIn('sop-sin-respuestas', html)
 
     def test_la_ficha_de_escalar_solo_con_el_ticket_abierto(self):
-        self.assertIn('<div class="panel sop-ficha sop-ficha--escalar">', self.pagina())
+        self.assertIn('<div class="panel sop-ficha sop-ficha--escalar" data-ticket-escalar>', self.pagina())
         self.assertIn(f'<a class="sop-btn" href="{reverse("soporte_escalar", args=[self.ticket.pk])}">', self.pagina())
         Ticket.objects.filter(pk=self.ticket.pk).update(estado=Ticket.CERRADO)
         self.assertNotIn('sop-ficha--escalar', self.pagina())

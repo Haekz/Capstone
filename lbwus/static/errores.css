@@ -1,0 +1,131 @@
+@import url('vendor/fuentes/fuentes.css');
+
+/* Paginas de error 404 y 500 (templates/404.html y 500.html): misma tipografia y colores que la puerta y el login. */
+:root {
+    --primary: #a855f7;
+    --primary-dark: #9333ea;
+    --accent: #f59e0b;
+    --bg: #f6f5fa;
+    --card: #ffffff;
+    --text: #1a1233;
+    --text-light: #5b5570;
+    --line: rgba(26, 18, 51, 0.10);
+    --codigo: var(--accent);
+    --shadow: 0 1px 2px rgba(26, 18, 51, 0.04), 0 16px 40px rgba(26, 18, 51, 0.08);
+}
+
+body.dark-mode {
+    --bg: #0f0b1a;
+    --card: #171129;
+    --text: #f3f0fa;
+    --text-light: #b9b3cc;
+    --line: rgba(255, 255, 255, 0.10);
+    --codigo: #fbbf24;
+    --shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.error-500 {
+    --codigo: #dc2626;
+}
+
+body.dark-mode .error-500 {
+    --codigo: #fca5a5;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Outfit', system-ui, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    -webkit-font-smoothing: antialiased;
+}
+
+.error-card {
+    width: 100%;
+    max-width: 560px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    padding: 36px 32px;
+    text-align: center;
+}
+
+/* El logo va arriba, en su propio espacio: ya no queda detras del texto. */
+.error-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+}
+
+.error-logo img {
+    height: 42px;
+    width: auto;
+}
+
+.error-codigo {
+    font-size: 4.5rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--codigo);
+    margin-bottom: 8px;
+}
+
+.error-titulo {
+    font-size: 1.6rem;
+    margin-bottom: 12px;
+}
+
+.error-texto {
+    color: var(--text-light);
+    font-size: 1.05rem;
+    line-height: 1.6;
+    margin-bottom: 16px;
+}
+
+.error-boton {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 12px 24px;
+    border-radius: 12px;
+    background: var(--primary-dark);
+    color: #ffffff;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s;
+}
+
+.error-boton:hover,
+.error-boton:focus-visible {
+    background: #7e22ce;
+}
+
+body.dark-mode .error-boton {
+    background: var(--primary-dark);
+    color: #ffffff;
+}
+
+.error-ilustracion {
+    margin-top: 28px;
+}
+
+.error-ilustracion img {
+    max-width: 100%;
+    height: auto;
+}

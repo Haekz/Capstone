@@ -91,6 +91,16 @@ class RevocacionTests(TestCase):
                          (lider.user, 'Resolución judicial ficticia'))
         self.assertContains(self.client.get(reverse('apoderados_revision')), 'Resolución judicial ficticia')
 
+    def test_el_formulario_del_lider_va_dentro_del_portal_de_soporte(self):
+        """Revision visual 06-12: usaba el diseno publico (menu Inicio/Nosotros y footer), no el de soporte."""
+        lider = crear_agente('10101010-1', Ticket.APODERADOS, lider=True)
+        entrar_soporte(self.client, lider)
+        r = self.client.get(reverse('apoderados_revocar_vinculo', args=[self.vinculo.pk]))
+        self.assertTemplateUsed(r, 'soporte/base_soporte.html')
+        self.assertTemplateNotUsed(r, 'alumnos/base.html')
+        self.assertContains(r, 'id="portal-soporte"')
+        self.assertContains(r, 'name="motivo"')
+
 
 class MayoriaDeEdadTests(TestCase):
 

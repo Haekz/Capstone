@@ -124,6 +124,14 @@ class BorradoPorInactividadTests(Reglas):
         self.assertEqual(self.client.get(reverse('ver_video', args=[otro])).status_code, 404)
         self.assertIsNone(videoteca.ficha(otro).ultima_vista)
 
+    def test_un_video_de_otro_profesor_no_se_ve_ni_anota_actividad(self):
+        # Sin depender de la decision pendiente de 9b304c6 (un adulto ve los publicados de SU profesor):
+        # Ana no tiene paquete con self.otro, asi que su video nunca se puede abrir.
+        self.entrar(RUT_ANA)
+        ajeno = self.subir('De otro profesor', profesor=self.otro)
+        self.assertEqual(self.client.get(reverse('ver_video', args=[ajeno])).status_code, 404)
+        self.assertIsNone(videoteca.ficha(ajeno).ultima_vista)
+
 
 class AvisoAlApoderadoDelMenorTests(Reglas):
 

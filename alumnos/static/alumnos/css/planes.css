@@ -317,7 +317,8 @@ body.dark-mode .plan-card {
     color: var(--primary);
 }
 
-body.dark-mode .plan-por-clase {
+body.dark-mode .plan-por-clase,
+body:not(.light-mode)#portal-docente .plan-por-clase {
     color: #c4b5fd;
 }
 
@@ -351,12 +352,14 @@ body.dark-mode .plan-por-clase {
     color: #ffffff;
 }
 
-body.dark-mode .plan-btn-action {
+body.dark-mode .plan-btn-action,
+body:not(.light-mode)#portal-docente .plan-btn-action {
     color: #c4b5fd;
     border-color: #a78bfa;
 }
 
-body.dark-mode .plan-btn-action:hover {
+body.dark-mode .plan-btn-action:hover,
+body:not(.light-mode)#portal-docente .plan-btn-action:hover {
     background: var(--primary);
     border-color: var(--primary);
     color: #ffffff;
@@ -558,7 +561,9 @@ body.dark-mode#portal-alumno .plan-card .pl-acepta a {
     color: var(--text-light);
 }
 
-body.dark-mode .plan-desglose summary {
+/* El portal docente es oscuro salvo que tenga .light-mode (base_docente.html): mismos colores claros. */
+body.dark-mode .plan-desglose summary,
+body:not(.light-mode)#portal-docente .plan-desglose summary {
     color: #c4b5fd;
 }
 

@@ -50,15 +50,18 @@ def _serializar_mensaje(mensaje, soporte_ve=False):
     }
 
 
-def _serializar_estado_ticket(ticket, propio=None):
+def _serializar_estado_ticket(ticket, propio=None, para_soporte=False):
+    """Estado del ticket para el tiempo real. El nombre del agente va solo a soporte: el usuario ve
+    "Equipo de soporte LBWUS", y su JSON tampoco debe traerlo."""
     datos = {
         'estado': ticket.estado,
         'estado_gestion': ticket.estado_revision,
         'estado_display': ticket.estado_revision_display,
         'abierto': ticket.estado == Ticket.ABIERTO,
-        'asignado': ticket.asignado.nombre if ticket.asignado_id else None,
         'respondido': bool(ticket.respondido),
     }
+    if para_soporte:
+        datos['asignado'] = ticket.asignado.nombre if ticket.asignado_id else None
     if propio is not None:
         datos['propio'] = propio
     return datos
@@ -212,7 +215,7 @@ def _inicial_de_video(request, video_id):
 @never_cache
 @reporta_required
 def mi_ticket(request, id_ticket):
-    ticket = get_object_or_404(_tickets_del_usuario(request).select_related('asignado__user'), pk=id_ticket)
+    ticket = get_object_or_404(_tickets_del_usuario(request), pk=id_ticket)
     puede_responder = ticket.estado == Ticket.ABIERTO and ticket.autor_id == request.user.pk
     form = MensajeForm(request.POST or None) if puede_responder else None
     if form is not None:
@@ -280,7 +283,7 @@ def ver_reporte(request, id_ticket):
         return JsonResponse({
             'success': True,
             'mensaje': _serializar_mensaje(mensaje, soporte_ve=True) if mensaje else None,
-            **_serializar_estado_ticket(ticket, propio=propio_actual),
+            **_serializar_estado_ticket(ticket, propio=propio_actual, para_soporte=True),
         })
     if request.method == 'POST' and form is not None and form.is_valid():
         tomar_si_sin_asignar(ticket, agente)
@@ -305,7 +308,7 @@ def ver_reporte_actualizaciones(request, id_ticket):
     propio = tickets_del_agente(request).filter(pk=ticket.pk).exists()
     return JsonResponse({
         'mensajes': [_serializar_mensaje(m, soporte_ve=True) for m in nuevos],
-        **_serializar_estado_ticket(ticket, propio=propio),
+        **_serializar_estado_ticket(ticket, propio=propio, para_soporte=True),
     })
 
 
@@ -329,6 +332,6 @@ def cambiar_estado(request, id_ticket):
         if _es_ajax(request):
             ticket.refresh_from_db()
             propio_actual = tickets_del_agente(request).filter(pk=ticket.pk).exists()
-            return JsonResponse({'success': True, **_serializar_estado_ticket(ticket, propio=propio_actual)})
+            return JsonResponse({'success': True, **_serializar_estado_ticket(ticket, propio=propio_actual, para_soporte=True)})
         messages.success(request, f'Ticket #{ticket.pk} marcado como «{ticket.estado_revision_display}».')
     return redirect('soporte_reporte', ticket.pk) if (ticket.estado == Ticket.ABIERTO or agente.es_lider) else redirect('panel_soporte')

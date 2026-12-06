@@ -200,6 +200,11 @@ body:not(.light-mode) .prof-schedule-item {
     color: var(--primary);
 }
 
+body.dark-mode .prof-badge-online,
+body:not(.light-mode)#portal-docente .prof-badge-online {
+    color: #d8b4fe;  /* contraste AA: el morado de "Online" quedaba bajo 3,4:1 */
+}
+
 /* esta parte es del estado vacío que aparece cuando no hay clases o inscripciones todavía */
 .prof-empty-card {
     text-align: center;

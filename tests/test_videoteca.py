@@ -143,6 +143,20 @@ class VideotecaTests(VideosTestCase, Escenario):
             datos = self.listar()
         self.assertFalse(datos['disponible'])
 
+    def test_ver_un_video_inexistente_o_ajeno_es_404_y_sin_r2_el_propio_es_503(self):
+        """Antes, sin R2, un id inexistente daba 503 (test_qa_acceso lo contaba como error del servidor)."""
+        self.subir()
+        [video] = self.listar()['videos']
+        ver = lambda video_id: self.client.get(reverse('ver_video_profesor', args=[video_id])).status_code
+        self.assertEqual(ver(video['id']), 302)  # el suyo, al enlace firmado de R2
+        self.assertEqual(ver('no-existe'), 404)
+        almacen_videos.restablecer()
+        with override_settings(R2_CONFIGURADO=False):
+            self.assertEqual(ver('no-existe'), 404)
+            self.assertEqual(ver(video['id']), 503)  # el suyo, con los videos desactivados
+            self.entrar(RUT_OTRO)
+            self.assertEqual(ver(video['id']), 404)  # el de otro profesor
+
     def test_al_eliminar_la_cuenta_del_profesor_se_borran_sus_videos_y_sus_archivos(self):
         """En el video salen su cara y su voz: son datos personales (supresiones/datos_propios.py)."""
         self.subir()

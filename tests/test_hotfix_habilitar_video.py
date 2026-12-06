@@ -64,12 +64,13 @@ class PublicadosConMenorTests(Base):
         entrar(self.client, self.menor.user, alumno_id=self.menor.id_alumno)
         self.assertEqual(self.client.get(reverse('ver_video', args=[self.video])).status_code, 404)
 
-    def test_un_adulto_sigue_viendo_los_publicados_de_su_profesor(self):
+    def test_un_adulto_tampoco_ve_los_publicados_sin_compartir(self):
+        """Decidido por Benjamin (06-12): la regla del menor vale para todos; solo se ve lo compartido."""
         self.compartir(self.ana)
         self.entrar(RUT_ANA)
         titulos = [v['titulo'] for v in self.client.get(reverse('videos_alumno')).json()['videos']]
-        self.assertEqual(titulos, ['Factorización', 'Video de ejemplo'])
-        self.assertVaAR2(self.client.get(reverse('ver_video', args=[self.publicado])), self.publicado)
+        self.assertEqual(titulos, ['Factorización'])
+        self.assertEqual(self.client.get(reverse('ver_video', args=[self.publicado])).status_code, 404)
 
     def test_el_interruptor_revisa_la_respuesta_antes_de_leer_json(self):
         pagina = self.client.get(reverse('apoderado_clases_estudiante', args=[self.vinculo.pk])).content.decode()

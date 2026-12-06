@@ -29,7 +29,7 @@ from alumnos.services import InscripcionService
 from alumnos.utils import es_menor
 from alumnos.webpay import iniciar_compra_paquete, iniciar_compra_videos_extra  # unico inicio de Webpay de cada compra
 from observaciones import panel as observaciones_panel
-from soporte.permisos import lider_required
+from soporte.permisos import agente_en_sesion, lider_required
 
 from .correo import (avisar_revocacion, enviar_confirmacion, enviar_confirmacion_adolescente,
                      enviar_invitacion)
@@ -399,7 +399,7 @@ def reprogramar_clase(request, id_vinculo, id_inscripcion):
 
 # --- Revocar el vinculo y contrasena propia al cumplir 18 ---
 
-def _revocar(request, vinculo, estudiante, volver, motivo_obligatorio):
+def _revocar(request, vinculo, estudiante, volver, motivo_obligatorio, **marco):
     form = RevocarVinculoForm(request.POST or None, motivo_obligatorio=motivo_obligatorio)
     if request.method == 'POST' and form.is_valid():
         era_verificado = vinculo.estado == Vinculo.VERIFICADO
@@ -413,6 +413,7 @@ def _revocar(request, vinculo, estudiante, volver, motivo_obligatorio):
         boton='Revocar vínculo', volver_url=reverse(volver),
         intro=(f'{vinculo.apoderado.nombre} dejará de poder reservar, contratar o cambiar la contraseña de '
                f'{estudiante}. Las clases futuras pagadas con este vínculo se cancelan y vuelven al paquete.'),
+        **marco,
     )
 
 
@@ -434,7 +435,9 @@ def revocar_vinculo_admin(request, id_vinculo):
                                 estado__in=Vinculo.REVOCABLES)
     if not es_menor(vinculo.alumno.user):
         raise Http404
-    return _revocar(request, vinculo, vinculo.alumno.user.first_name, 'apoderados_revision', motivo_obligatorio=True)
+    # Dentro del portal de soporte, como apoderados/revision/ (la barra lateral usa ``agente``).
+    return _revocar(request, vinculo, vinculo.alumno.user.first_name, 'apoderados_revision', motivo_obligatorio=True,
+                    base='soporte/base_soporte.html', agente=agente_en_sesion(request), titulo_en_barra=True)
 
 
 @sensitive_post_parameters('new_password1', 'new_password2')

@@ -258,7 +258,8 @@ class AuditoriaSeguridadYArquitecturaTests(TestCase):
         # user_profesor/detalle_liquidaciones.py); siguen siendo O(1), lo comprueba la igualdad de arriba.
         # 26: la foto de perfil pasa a su propia tabla (alumnos.FotoPerfil, 26-nov): 1 EXISTS fijo (CustomUser.tiene_foto)
         # en vez de leerla de la fila del usuario. Asi la foto no viaja en cada request.user.
-        self.assertLessEqual(despues_prof, 26)
+        # 27: las materias del modal de videos (videoteca.materias, 868d97e, 05-dic): 1 consulta fija, sigue O(1).
+        self.assertLessEqual(despues_prof, 27)
         self.assertContains(r_prof, "Cálculo Vectorial")
 
     def test_formato_clp_y_alumnos_reg_dry(self):

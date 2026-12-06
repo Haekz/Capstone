@@ -6,6 +6,7 @@ Clase.asignatura es CASCADE: eliminar una en uso borraria sus clases y reservas.
 from django.test import TestCase
 from django.urls import reverse
 
+from admin_portal.asignaturas import clave_alfabetica
 from alumnos.models import Asignatura, Clase
 from soporte.models import Ticket
 from tests.test_apoderados import crear_agente, entrar_soporte
@@ -26,12 +27,20 @@ class AsignaturasAdminTests(TestCase):
         return self.client.post(reverse(nombre_url, args=args), datos or {}, follow=True)
 
     def nombres(self):
-        return list(Asignatura.objects.order_by('nombre').values_list('nombre', flat=True))
+        # El orden de la pantalla, no el de la base: order_by('nombre') depende de la intercalacion de PostgreSQL.
+        return sorted(Asignatura.objects.values_list('nombre', flat=True), key=clave_alfabetica)
 
     def test_crea_con_el_nombre_limpio(self):
         r = self.post('crear_asignatura', {'nombre': '  Física   Cuántica '})
         self.assertContains(r, 'Asignatura «Física Cuántica» creada.')
         self.assertEqual(self.nombres(), ['Álgebra', 'Física Cuántica'])
+
+    def test_la_lista_va_en_orden_alfabetico_sin_importar_las_tildes(self):
+        Asignatura.objects.create(nombre='Física')
+        Asignatura.objects.create(nombre='biología')
+        html = self.client.get(reverse('asignaturas_adm')).content.decode()
+        posiciones = [html.index(f'value="{nombre}"') for nombre in ('Álgebra', 'biología', 'Física')]
+        self.assertEqual(posiciones, sorted(posiciones))
 
     def test_no_crea_vacia_larga_ni_duplicada_aunque_cambien_las_mayusculas(self):
         for nombre, error in (('   ', 'Escribe el nombre'), ('x' * 61, 'hasta 60 caracteres'),

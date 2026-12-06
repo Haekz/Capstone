@@ -160,6 +160,11 @@ def ficha(video_id):
     return _fichas().filter(pk=str(video_id)).first() if video_id else None
 
 
+def es_del_profesor(video_id, profesor_id):
+    """Si el video existe y es de ``profesor_id``. No exige R2: sirve para responder 404 antes que 503."""
+    return bool(video_id) and Video.objects.filter(pk=str(video_id), profesor_id=profesor_id).exists()
+
+
 def todas():
     """Las fichas de todos los videos, con su profesor (para la limpieza diaria, limpieza_videos.py)."""
     return list(_fichas().select_related('profesor__user'))

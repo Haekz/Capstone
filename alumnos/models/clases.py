@@ -52,6 +52,9 @@ class Clase(models.Model):
     en_vivo = models.BooleanField(default=False)
     descripcion_vivo = models.TextField(blank=True, null=True)
     temas_vivo = models.CharField(max_length=255, blank=True, null=True)
+    # Cuando empezo el directo actual: el chat muestra solo los mensajes desde aqui (los anteriores se conservan
+    # DIAS_CONSERVACION dias por si hay que revisarlos, pero no los ven los alumnos de otra sesion). Decidido 06-12.
+    vivo_desde = models.DateTimeField(blank=True, null=True)
 
     objects = ClaseQuerySet.as_manager()
 
@@ -420,15 +423,30 @@ class Inscripcion(models.Model):
         return f'{self.alumno} inscrito en {self.clase}'
 
 
+class MensajeSalaVirtualQuerySet(models.QuerySet):
+
+    def vencidos(self, ahora=None):
+        """Los de mas de DIAS_CONSERVACION dias (los borra la tarea diaria borrar_chat_sala_vencido)."""
+        return self.filter(creado_en__lt=(ahora or timezone.now()) - MensajeSalaVirtual.CONSERVACION)
+
+
 class MensajeSalaVirtual(models.Model):
-    """Mensaje de chat en tiempo real dentro de una sala virtual mientras dura la videollamada."""
+    """Mensaje de chat en tiempo real dentro de una sala virtual mientras dura la videollamada.
+
+    Se conserva DIAS_CONSERVACION dias (decidido por Benjamin, 06-12): si un menor recibe algo inapropiado, queda
+    para revisarlo. El chat de la sala solo muestra los del directo actual (Clase.vivo_desde).
+    """
 
     LARGO_MAX = 1000
+    DIAS_CONSERVACION = 30
+    CONSERVACION = timedelta(days=DIAS_CONSERVACION)
 
     clase = models.ForeignKey(Clase, on_delete=models.CASCADE, related_name='mensajes_sala')
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
     texto = models.TextField(max_length=LARGO_MAX)
     creado_en = models.DateTimeField(auto_now_add=True)
+
+    objects = MensajeSalaVirtualQuerySet.as_manager()
 
     class Meta:
         ordering = ['id']

@@ -116,3 +116,29 @@ class TicketsTiempoRealTests(TestCase):
         agregar_mensaje(t_prof, self.agente.user, 'Revisado', de_soporte=True)
         m3 = self.client.get(url_mis, {'v': m1['v']}, **AJAX).json()
         self.assertTrue(m3['cambio'])
+
+
+class NombreDelAgenteTests(TestCase):
+    """Revision tiempo real (06-12-2026), C3: el usuario ve "Equipo de soporte LBWUS", tampoco el JSON trae al agente."""
+
+    def setUp(self):
+        self.agente = crear_agente('10101010-1', *Ticket.DE_USUARIOS)
+        self.alumno = crear_alumno_adulto('18181818-1')
+        self.ticket = abrir_reporte(self.alumno.user, Ticket.PAGOS, 'Cobro duplicado', 'Detalle inicial.')
+        self.ticket.asignado = self.agente
+        self.ticket.save(update_fields=['asignado'])
+
+    def test_el_usuario_no_recibe_el_nombre_del_agente(self):
+        entrar(self.client, self.alumno.user, alumno_id=self.alumno.id_alumno)
+        sondeo = self.client.get(reverse('mi_ticket_actualizaciones', args=[self.ticket.pk]), **AJAX)
+        respuesta = self.client.post(reverse('mi_ticket', args=[self.ticket.pk]), {'texto': 'Sigo esperando'}, **AJAX)
+        for r in (sondeo, respuesta):
+            with self.subTest(url=r.request['PATH_INFO']):
+                self.assertEqual(r.status_code, 200)
+                self.assertNotIn('asignado', r.json())
+                self.assertNotIn(self.agente.nombre, r.content.decode())
+
+    def test_soporte_si_recibe_el_nombre_del_agente(self):
+        entrar_soporte(self.client, self.agente)
+        r = self.client.get(reverse('soporte_reporte_actualizaciones', args=[self.ticket.pk]), **AJAX)
+        self.assertEqual(r.json()['asignado'], self.agente.nombre)

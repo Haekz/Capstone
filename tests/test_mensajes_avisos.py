@@ -57,11 +57,12 @@ class ReavisoTests(Escenario):
         self.assertEqual(self.avisos(self.profe.user), 1)
 
     def test_el_re_aviso_renueva_el_sello(self):
-        self.escribir(self.ana.user)
+        # Textos distintos: el mismo texto antes de 5 s es un doble clic y enviar() no lo guarda.
+        self.escribir(self.ana.user, 'Hola')
         Conversacion.objects.filter(pk=self.conversacion.pk).update(avisado_profesor=hace(13))
-        self.escribir(self.ana.user)
+        self.escribir(self.ana.user, '¿Sigue en pie la clase?')
         self.assertGreater(self.sello().avisado_profesor, hace(1))
-        self.escribir(self.ana.user)  # recien avisado: no otra vez
+        self.escribir(self.ana.user, 'Avísame, por favor')  # recien avisado: no otra vez
         self.assertEqual(self.avisos(self.profe.user), 2)
 
     def test_el_cambio_de_turno_siempre_avisa(self):
