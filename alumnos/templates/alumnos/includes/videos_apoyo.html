@@ -124,9 +124,15 @@
                 boton.disabled = true;
                 fetch(raiz.dataset.habilitar.replace('VIDEO_ID', encodeURIComponent(v.id)),
                       { method: 'POST', headers: { 'X-CSRFToken': raiz.dataset.csrf }, body: datos, credentials: 'same-origin' })
-                .then(res => res.json())
+                .then(res => {
+                    // Un error del servidor llega como HTML (404, sesion vencida): se revisa antes de leer JSON.
+                    if (res.status === 404) throw { aviso: 'Este video ya no está disponible para habilitar. Recarga la página.' };
+                    if (res.redirected || res.status === 403) throw { aviso: 'Tu sesión expiró. Recarga la página e inténtalo de nuevo.' };
+                    if (!res.ok) throw { aviso: 'No pudimos guardar el cambio. Intenta de nuevo.' };
+                    return res.json();
+                })
                 .then(data => { v.habilitado = data.habilitado; pintar(); })
-                .catch(() => mostrar('No pudimos guardar el cambio. Intenta de nuevo.'))
+                .catch(err => mostrar((err && err.aviso) || 'No pudimos guardar el cambio. Intenta de nuevo.'))
                 .finally(() => { boton.disabled = false; });
             });
             return boton;

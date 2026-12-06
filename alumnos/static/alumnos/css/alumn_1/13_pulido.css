@@ -1830,6 +1830,18 @@ body.dark-mode#portal-alumno .message-row.received .message-bubble {
     color: var(--primary-ink);
 }
 
+/* El margen negativo de arriba es para la nota al inicio de la seccion. En "Comprar mas videos" subia el subtitulo
+   sobre el titulo y pegaba "Tu profesor los comparte..." al boton de Webpay. Solo espaciado: vale igual en oscuro. */
+#portal-alumno .va-compra .va-nota,
+body.dark-mode #portal-alumno .va-compra .va-nota {
+    margin: 0 0 14px;
+}
+
+#portal-alumno .va-compra__form .va-nota,
+body.dark-mode #portal-alumno .va-compra__form .va-nota {
+    margin: 2px 0 0;
+}
+
 #portal-alumno .va-herramientas {
     display: flex;
     flex-wrap: wrap;

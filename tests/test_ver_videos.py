@@ -107,7 +107,7 @@ class VerVideosDelAlumnoTests(Base):
         ajeno = self.subir('De otro profesor', profesor=self.otro, asignatura_id=self.clase_otro.asignatura_id)
         self.assertEqual(self.ver(ajeno).status_code, 404)  # existe, pero no tiene plan con ese profesor
         publicado = self.subir('Publicado del mismo profe')
-        self.assertVaAR2(self.ver(publicado))  # tiene plan vigente con self.profe
+        self.assertVaAR2(self.ver(publicado), publicado)  # adulta con plan vigente con self.profe
         self.assertEqual(self.ver('no-es-id').status_code, 404)
         self.assertEqual(self.ver('0' * 24).status_code, 404)
         self.entrar(RUT_BETO)  # otro alumno
