@@ -25,14 +25,14 @@
             <span class="tk-item-num">#{{ ticket.pk }}</span>
             <h2>{{ ticket.titulo|default:ticket.get_categoria_display }}</h2>
             <ul class="tk-detalle-meta" aria-label="Datos del ticket">
-                <li><span class="apod-estado tk-estado">{{ ticket.get_estado_display }}</span></li>
+                <li><span class="apod-estado tk-estado">{{ ticket.estado_revision_display }}</span></li>
                 <li><span class="tk-chip tk-chip--cat">{{ ticket.get_categoria_display }}</span></li>
                 <li><i class="bi bi-calendar3" aria-hidden="true"></i> Abierto el {{ ticket.creado|date:"d-m-Y H:i" }}</li>
                 {% if ticket.estudiante %}<li><i class="bi bi-person" aria-hidden="true"></i> Sobre {{ ticket.estudiante.user.first_name }}</li>{% endif %}
             </ul>
             {% else %}
             <h1>#{{ ticket.pk }} · {{ ticket.titulo|default:ticket.get_categoria_display }}</h1>
-            <p class="perfil-prof__vacio">{{ ticket.get_categoria_display }} · {{ ticket.get_estado_display }} · abierto el {{ ticket.creado|date:"d-m-Y H:i" }}{% if ticket.estudiante %} · sobre {{ ticket.estudiante.user.first_name }}{% endif %}</p>
+            <p class="perfil-prof__vacio">{{ ticket.get_categoria_display }} · {{ ticket.estado_revision_display }} · abierto el {{ ticket.creado|date:"d-m-Y H:i" }}{% if ticket.estudiante %} · sobre {{ ticket.estudiante.user.first_name }}{% endif %}</p>
             {% endif %}
         </div>
     </header>

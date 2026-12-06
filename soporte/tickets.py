@@ -73,7 +73,39 @@ def _crear(categoria, **campos):
 
 def cerrar_tickets(tickets):
     """Cierra los tickets abiertos de un related manager (``revisado.tickets``)."""
-    tickets.filter(estado=Ticket.ABIERTO).update(estado=Ticket.CERRADO, cerrado=timezone.now())
+    tickets.filter(estado=Ticket.ABIERTO).update(
+        estado=Ticket.CERRADO,
+        estado_gestion=Ticket.SOLUCIONADO,
+        cerrado=timezone.now(),
+    )
+
+
+def tomar_si_sin_asignar(ticket, agente):
+    """Asigna el ticket al agente si estaba sin asignar y registra la asignación."""
+    if ticket.asignado_id is None and agente is not None:
+        ticket.asignado = agente
+        ticket.save(update_fields=['asignado'])
+        Asignacion.objects.create(ticket=ticket, agente=agente, autor=agente.user)
+
+
+def cambiar_estado_gestion(ticket, nuevo_estado, agente=None):
+    """Cambia el estado de gestión del ticket (pendiente, en_progreso, solucionado)."""
+    if nuevo_estado not in (Ticket.PENDIENTE, Ticket.EN_PROGRESO, Ticket.SOLUCIONADO):
+        raise ValidationError('Estado no válido.')
+    with transaction.atomic():
+        tomar_si_sin_asignar(ticket, agente)
+        ahora = timezone.now()
+        if nuevo_estado == Ticket.SOLUCIONADO:
+            ticket.estado = Ticket.CERRADO
+            ticket.estado_gestion = Ticket.SOLUCIONADO
+            ticket.cerrado = ticket.cerrado or ahora
+            ticket.respondido = ticket.respondido or ahora
+        else:
+            ticket.estado = Ticket.ABIERTO
+            ticket.estado_gestion = nuevo_estado
+            ticket.cerrado = None
+        ticket.save(update_fields=['estado', 'estado_gestion', 'cerrado', 'respondido'])
+    return ticket
 
 
 def resolver(ticket):

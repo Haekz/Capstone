@@ -107,8 +107,18 @@ class Ticket(models.Model):
     CERRADO = 'cerrado'
     ESTADOS = [(ABIERTO, 'Abierto'), (CERRADO, 'Cerrado')]
 
+    PENDIENTE = 'pendiente'
+    EN_PROGRESO = 'en_progreso'
+    SOLUCIONADO = 'solucionado'
+    ESTADOS_GESTION = [
+        (PENDIENTE, 'Pendiente'),
+        (EN_PROGRESO, 'En progreso'),
+        (SOLUCIONADO, 'Solucionado'),
+    ]
+
     categoria = models.CharField(max_length=20, choices=CATEGORIAS)
     estado = models.CharField(max_length=8, choices=ESTADOS, default=ABIERTO)
+    estado_gestion = models.CharField(max_length=15, choices=ESTADOS_GESTION, default=PENDIENTE)
     # SET_NULL: si se borra la cuenta del agente, el ticket queda sin asignar.
     asignado = models.ForeignKey(AgenteSoporte, on_delete=models.SET_NULL, null=True, blank=True,
                                  related_name='tickets')
@@ -208,6 +218,19 @@ class Ticket(models.Model):
     def atrasado(self):
         """Misma regla que la consulta de soporte.correo.avisar_atrasados."""
         return self.estado == self.ABIERTO and self.respondido is None and timezone.now() > self.vence
+
+    @property
+    def estado_revision(self):
+        """Estado visible en soporte y para el usuario: Pendiente, En progreso o Solucionado."""
+        if self.estado == self.CERRADO or self.estado_gestion == self.SOLUCIONADO:
+            return self.SOLUCIONADO
+        if self.estado_gestion == self.EN_PROGRESO:
+            return self.EN_PROGRESO
+        return self.PENDIENTE
+
+    @property
+    def estado_revision_display(self):
+        return dict(self.ESTADOS_GESTION)[self.estado_revision]
 
 
 class Habilitacion(models.Model):

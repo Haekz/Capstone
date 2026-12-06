@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 
 from alumnos.decorators import soporte_required
 from alumnos.models import PaqueteClases, VideoCompartido
@@ -23,7 +24,7 @@ from .forms import MensajeForm, ReporteForm, RespuestaContactoForm, RespuestaFor
 from .models import Ticket
 from .permisos import (agente_en_sesion, categorias_que_reporta, estudiantes_que_reporta, reporta_required,
                        tickets_del_agente, tickets_visibles)
-from .tickets import abrir_reporte, agregar_mensaje, cerrar_sin_respuesta
+from .tickets import abrir_reporte, agregar_mensaje, cambiar_estado_gestion, cerrar_sin_respuesta, tomar_si_sin_asignar
 
 
 def _publicar(request, ticket, form, de_soporte):
@@ -157,7 +158,26 @@ def ver_reporte(request, id_ticket):
     propio = tickets_del_agente(request).filter(pk=ticket.pk).exists()
     formulario = RespuestaContactoForm if ticket.contacto_id else RespuestaForm
     form = formulario(request.POST or None) if propio else None
+    if request.method == 'POST' and form is not None and form.is_valid():
+        tomar_si_sin_asignar(ticket, agente)
     if _publicar(request, ticket, form, de_soporte=True):
         # Cerrado ya no es del agente: vuelve a su panel en vez de un 404.
         return redirect('soporte_reporte', ticket.pk) if ticket.estado == Ticket.ABIERTO else redirect('panel_soporte')
-    return render(request, 'soporte/reporte.html', _contexto(ticket, form, agente=agente))
+    return render(request, 'soporte/reporte.html', _contexto(ticket, form, agente=agente, propio=propio))
+
+
+@require_POST
+@soporte_required
+def cambiar_estado(request, id_ticket):
+    agente = agente_en_sesion(request)
+    ticket = get_object_or_404(tickets_visibles(request), Q(autor__isnull=False) | Q(contacto__isnull=False), pk=id_ticket)
+    propio = tickets_del_agente(request).filter(pk=ticket.pk).exists()
+    if not (propio or agente.es_lider):
+        return redirect('soporte_reporte', ticket.pk)
+    try:
+        cambiar_estado_gestion(ticket, request.POST.get('estado_gestion', ''), agente=agente)
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+    else:
+        messages.success(request, f'Ticket #{ticket.pk} marcado como «{ticket.estado_revision_display}».')
+    return redirect('soporte_reporte', ticket.pk) if (ticket.estado == Ticket.ABIERTO or agente.es_lider) else redirect('panel_soporte')

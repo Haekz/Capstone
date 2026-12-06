@@ -30,9 +30,16 @@ def con_agente(tickets):
 
 
 def tickets_del_agente(request):
-    """Tickets abiertos asignados al agente en sesion que puede ver (con_agente)."""
-    return con_agente(Ticket.objects.filter(estado=Ticket.ABIERTO,
-                                            asignado_id=request.session.get(SOPORTE.clave_sesion)))
+    """Tickets abiertos asignados al agente en sesion, o sin asignar que pueda atender."""
+    agente_id = request.session.get(SOPORTE.clave_sesion)
+    agente = AgenteSoporte.objects.filter(pk=agente_id).first()
+    if agente is None:
+        return Ticket.objects.none()
+    propios = con_agente(Ticket.objects.filter(estado=Ticket.ABIERTO, asignado_id=agente_id))
+    sin_asignar = Ticket.objects.filter(estado=Ticket.ABIERTO, asignado__isnull=True)
+    if not agente.es_lider:
+        sin_asignar = sin_asignar.filter(categoria__in=agente.categorias)
+    return (propios | sin_asignar).distinct()
 
 
 def tickets_visibles(request):

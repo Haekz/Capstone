@@ -19,9 +19,19 @@
     <header class="sop-detalle-cabecera">
         <h2 class="sop-detalle-titulo">{{ ticket.asunto }}</h2>
         <ul class="sop-chips" aria-label="Estado">
-            <li class="sop-chip sop-chip--estado">{{ ticket.get_estado_display }}</li>
+            <li class="sop-chip sop-chip--estado">{{ ticket.estado_revision_display }}</li>
         </ul>
     </header>
+
+    {% if propio or agente.es_lider %}
+    <form method="post" action="{% url 'soporte_cambiar_estado' ticket.pk %}" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px 20px; border-bottom:1px solid var(--border);">
+        {% csrf_token %}
+        <span style="font-size:0.85rem; color:var(--text-secondary); font-weight:600;">Estado:</span>
+        <button type="submit" name="estado_gestion" value="pendiente" class="sop-btn{% if ticket.estado_revision == 'pendiente' %} sop-btn--primario{% endif %}">Pendiente</button>
+        <button type="submit" name="estado_gestion" value="en_progreso" class="sop-btn{% if ticket.estado_revision == 'en_progreso' %} sop-btn--primario{% endif %}">En progreso</button>
+        <button type="submit" name="estado_gestion" value="solucionado" class="sop-btn{% if ticket.estado_revision == 'solucionado' %} sop-btn--primario{% endif %}">Solucionado</button>
+    </form>
+    {% endif %}
 
     <section class="sop-hilo" aria-label="Conversación">
         {% firstof ticket.contacto.nombre ticket.autor.first_name "Usuario" as quien %}

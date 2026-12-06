@@ -52,7 +52,7 @@
                         <a class="sop-ticket" href="{{ revisar }}">
                             <span class="sop-ticket-num">#{{ t.pk }}</span>
                             <span class="sop-ticket-asunto">{{ t.asunto }}</span>
-                        </a>{% if t.escalados %} <span class="badge">Escalado</span>{% endif %}
+                        </a> <span class="badge">{{ t.estado_revision_display }}</span>{% if t.escalados %} <span class="badge">Escalado</span>{% endif %}
                     </td>
                     <td data-label="Categoría"><span class="badge sop-categoria">{{ t.get_categoria_display }}</span></td>
                     <td data-label="Abierto el"><time datetime="{{ t.creado|date:'Y-m-d\TH:i' }}">{{ t.creado|date:"d-m-Y H:i" }}</time></td>
