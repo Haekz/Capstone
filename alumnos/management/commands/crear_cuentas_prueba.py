@@ -22,6 +22,7 @@ from alumnos.models import (
 )
 from apoderados.forms import VERSION_DECLARACION, VERSION_DECLARACION_VINCULO
 from apoderados.models import Apoderado, ClaveDelApoderado, CompraApoderado, Vinculo
+from soporte.models import AgenteSoporte, Habilitacion, Ticket
 
 BUY_ORDER_PRUEBA = 'PRUEBA-SIN-PAGO-001'
 BUY_ORDER_MENOR = 'PRUEBA-MENOR-001'
@@ -297,8 +298,36 @@ class Command(BaseCommand):
                     paquete=paquete_menor,
                 )
 
+            # 6. Agente / Lider de soporte habilitado en todas las categorias
+            u_soporte, creado_soporte = User.objects.get_or_create(
+                username='soporte_prueba',
+                defaults={
+                    'rut': '13.333.333-3',
+                    'email': 'soporte.prueba@lbwus.cl',
+                    'first_name': 'Sara',
+                    'last_name': 'Soporte',
+                    'rol': 'soporte',
+                    'telefono': '933332222',
+                    'direccion': 'Santiago',
+                    'fecha_nacimiento': date(1992, 8, 25),
+                    'genero': genero,
+                },
+            )
+            if creado_soporte:
+                u_soporte.set_password('Soporte1234!')
+                u_soporte.save()
+
+            agente, creado_agente = AgenteSoporte.objects.get_or_create(
+                user=u_soporte,
+                defaults={'es_lider': True},
+            )
+            if creado_agente:
+                Habilitacion.objects.bulk_create(
+                    [Habilitacion(agente=agente, categoria=categoria) for categoria, _ in Ticket.CATEGORIAS]
+                )
+
         self.stdout.write(self.style.SUCCESS(
             f'Cuentas listas: tutor={u_tutor.username}, profesor={u_prof.username} (clase={clase.id_clase}), '
             f'alumno={u_alum.username} (paquete={paquete.plan}, disponibles={paquete.clases_disponibles}), '
-            f'apoderado={u_apod.username}, menor={u_menor.username}'
+            f'apoderado={u_apod.username}, menor={u_menor.username}, soporte={u_soporte.username}'
         ))

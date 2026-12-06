@@ -69,5 +69,10 @@ Alumno menor de edad (12 años, vinculado a apoderado_prueba y con clase activa)
 - Usuario:    menor_prueba (o RUT: 21.111.111-1)
 - Clave:      Menor1234!
 - Rol:        Alumno (Menor de edad / Básica, nombre: Lucas)
+
+Agente / Líder de Soporte (habilitado en todas las categorías):
+- Usuario:    soporte_prueba (o RUT: 13.333.333-3)
+- Clave:      Soporte1234!
+- Rol:        Soporte (/soporte/)
 ================================================================================
 
