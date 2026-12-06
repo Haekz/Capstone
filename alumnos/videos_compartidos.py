@@ -3,6 +3,9 @@
 Lo usan el alumno y el apoderado (de su estudiante); cada uno valida primero su propio acceso y luego llama aqui.
 Regla unica: se ve un video solo si esta compartido con ESE alumno y su paquete sigue vigente. Si no, 404 (no se
 revela si el video existe). Si el alumno es menor, ademas su apoderado tiene que haberlo habilitado (solo_habilitados).
+Excepcion (9b304c6): un alumno ADULTO ve tambien los videos publicados de los profesores con los que tiene un paquete
+vigente, sin fila compartida. Un menor no (_ve_publicados): su apoderado solo revisa y habilita los compartidos, porque
+crear la fila al habilitar contaria como video entregado (pago al profesor, cupo y devolucion; decidido 05-12).
 Con acceso, se redirige a un enlace firmado de Cloudflare R2 que vence (user_profesor/almacen_videos.py): R2 entrega el
 archivo y resuelve Range (adelantar y retroceder). Cada vez que se abre se revisa el acceso y se firma uno nuevo.
 
@@ -20,6 +23,7 @@ from user_profesor import almacen_videos, videoteca
 
 from .models import Alumno, PaqueteClases
 from .models.videos import Video, VideoCompartido
+from .utils import es_menor
 
 ID_VIDEO = re.compile(r'\b[0-9a-f]{24}\b')
 
@@ -42,6 +46,12 @@ def _profesores_con_plan(alumno_id):
     ).values_list('profesor_id', flat=True).distinct()
 
 
+def _ve_publicados(alumno_id):
+    """Si el alumno ve los publicados de sus profesores sin fila compartida: solo un adulto (ver arriba)."""
+    alumno = Alumno.objects.select_related('user').filter(pk=alumno_id).first()
+    return alumno is not None and not es_menor(alumno.user)
+
+
 def listar(alumno_id, solo_habilitados=False):
     """Sus videos vigentes, del mas nuevo al mas antiguo. Los que el profesor ya borro no aparecen."""
     compartidos = list(_compartidos(alumno_id, solo_habilitados).select_related('paquete__profesor__user'))
@@ -51,7 +61,7 @@ def listar(alumno_id, solo_habilitados=False):
         'duracion': videos[c.video_id]['duracion'], 'profesor': c.paquete.profesor.nombre if c.paquete.profesor else '',
         'habilitado': c.habilitado_menor is not None,
     } for c in compartidos if c.video_id in videos]
-    if not solo_habilitados:
+    if not solo_habilitados and _ve_publicados(alumno_id):
         vistos = {item['id'] for item in resultado}
         retirados = _retirados_ids(alumno_id)
         profesores_ids = list(_profesores_con_plan(alumno_id))
@@ -76,7 +86,10 @@ def listar(alumno_id, solo_habilitados=False):
 
 
 def habilitar(alumno_id, video_id, habilitado):
-    """El apoderado habilita (o quita) un video de su estudiante menor. Http404 si no es suyo o no esta vigente."""
+    """El apoderado habilita (o quita) un video de su estudiante menor. Http404 si no es suyo o no esta vigente.
+
+    Solo los compartidos (con fila): no crea filas, porque una fila nueva contaria como video entregado.
+    """
     if not _compartidos(alumno_id).filter(video_id=video_id).update(
             habilitado_menor=timezone.now() if habilitado else None):
         raise Http404
@@ -87,6 +100,7 @@ def transmitir(alumno_id, video_id, solo_habilitados=False, request=None):
     tiene_compartido = _compartidos(alumno_id, solo_habilitados).filter(video_id=video_id).exists()
     tiene_plan = (
         not solo_habilitados
+        and _ve_publicados(alumno_id)
         and str(video_id) not in _retirados_ids(alumno_id)
         and Video.objects.filter(
             pk=str(video_id), profesor_id__in=_profesores_con_plan(alumno_id)
