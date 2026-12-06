@@ -7,7 +7,7 @@ from .views import (
 )
 from .asignaturas import asignaturas_adm, crear_asignatura, eliminar_asignatura, renombrar_asignatura
 from .escalados import aprobar_devolucion_manual, casos_escalados, crear_asignatura_pedida, indicar_escalado
-from .tickets import tickets_profesores, ver_ticket_profesor
+from .tickets import tickets_admin, tickets_profesores, ver_ticket_admin, ver_ticket_profesor
 from .titulos import (titulos_adm, ver_titulo, resolver_titulo, ver_especializacion, resolver_especializacion,
                       pedir_asignatura)
 
@@ -27,6 +27,8 @@ urlpatterns = [
 
     # Casos graves que escala el lider de soporte (D5, revisada 05-nov)
     path('casos-escalados/', casos_escalados, name='casos_escalados'),
+    path('tickets/', tickets_admin, name='tickets_admin'),
+    path('tickets/<int:pk>/', ver_ticket_admin, name='ver_ticket_admin'),
     path('tickets-profesores/', tickets_profesores, name='tickets_profesores'),
     path('tickets-profesores/<int:pk>/', ver_ticket_profesor, name='ver_ticket_profesor'),
     path('asignaturas/', asignaturas_adm, name='asignaturas_adm'),

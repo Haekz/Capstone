@@ -7,8 +7,8 @@
 
 {% block content %}
 <div style="margin-bottom:16px;">
-    <a href="{% url 'tickets_profesores' %}" class="btn-action view">
-        <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a tickets de profesores
+    <a href="{% url 'tickets_admin' %}{% if ticket.tipo_clave != 'otro' %}?tipo={{ ticket.tipo_clave }}{% endif %}" class="btn-action view">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver a tickets
     </a>
 </div>
 
@@ -18,7 +18,8 @@
             <i class="bi bi-ticket-detailed-fill" aria-hidden="true"></i>
             {{ ticket.asunto }}
         </span>
-        <div>
+        <div style="display:flex; gap:6px; align-items:center;">
+            <span class="badge {% if ticket.tipo_clave == 'alumno' %}badge-alumno{% elif ticket.tipo_clave == 'profesor' %}badge-profesor{% elif ticket.tipo_clave == 'apoderado' %}badge-admin{% endif %}">{{ ticket.tipo_etiqueta }}</span>
             {% if ticket.estado == 'abierto' %}
             <span class="badge badge-pendiente">Abierto</span>
             {% else %}
@@ -31,7 +32,8 @@
     </div>
     <div class="panel-body">
         <p style="margin:0 0 12px; color:var(--text-secondary); font-size:0.9rem;">
-            <strong>Profesor:</strong> {{ ticket.autor.first_name|default:"Profesor" }} ({{ ticket.autor.email|default:"sin correo" }}) ·
+            <strong>{{ ticket.tipo_etiqueta }}:</strong> {{ ticket.autor.first_name|default:"Usuario" }} ({{ ticket.autor.email|default:"sin correo" }}) ·
+            {% if ticket.estudiante %}<strong>Estudiante:</strong> {{ ticket.estudiante.user.first_name }} · {% endif %}
             <strong>Categoría:</strong> {{ ticket.get_categoria_display }} ·
             <strong>Asignado a:</strong> {{ ticket.asignado.nombre|default:"Sin asignar" }} ·
             <strong>Abierto el:</strong> {{ ticket.creado|date:"d-m-Y H:i" }} ·
@@ -41,7 +43,7 @@
         </p>
 
         <div style="padding:14px 16px; border:1px solid var(--border); border-radius:10px; background:var(--bg-body);">
-            <p style="margin:0 0 6px;"><strong>{{ ticket.autor.first_name|default:"Profesor" }}</strong> <small>· Mensaje inicial</small></p>
+            <p style="margin:0 0 6px;"><strong>{{ ticket.autor.first_name|default:"Usuario" }}</strong> <small>· Mensaje inicial</small></p>
             <p style="margin:0;">{{ ticket.descripcion|linebreaksbr }}</p>
         </div>
     </div>
@@ -58,7 +60,7 @@
         <ol style="list-style:none; padding:0; margin:0; display:grid; gap:12px;">
             {% for m in mensajes %}
             <li style="padding:12px 14px; border:1px solid var(--border); border-radius:10px;">
-                <strong>{% if m.de_soporte %}{{ m.autor.first_name|default:"Soporte" }} (soporte){% else %}{{ m.autor.first_name|default:"Profesor" }} (profesor){% endif %}</strong>
+                <strong>{% if m.de_soporte %}{{ m.autor.first_name|default:"Soporte" }} (soporte){% else %}{{ m.autor.first_name|default:"Usuario" }} ({{ ticket.tipo_etiqueta|lower }}){% endif %}</strong>
                 <small>· {{ m.fecha|date:"d-m-Y H:i" }}</small>
                 <p style="margin:6px 0 0;">{{ m.texto|linebreaksbr }}</p>
             </li>
