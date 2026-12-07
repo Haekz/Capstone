@@ -99,6 +99,80 @@
         renderizarCajonAdmin(ultimas);
     }
 
+    function asegurarEstiloBadgeNav() {
+        if (document.getElementById('lbwus-nav-chat-badge-css')) return;
+        const style = document.createElement('style');
+        style.id = 'lbwus-nav-chat-badge-css';
+        style.textContent = [
+            '.nav-chat-badge {',
+            '    margin-left: auto;',
+            '    display: inline-flex;',
+            '    align-items: center;',
+            '    gap: 5px;',
+            '    padding: 2px 8px;',
+            '    border-radius: 99px;',
+            '    background: #ef4444;',
+            '    color: #ffffff;',
+            '    font-size: 0.72rem;',
+            '    font-weight: 700;',
+            '    line-height: 1.2;',
+            '    flex-shrink: 0;',
+            '}',
+            '.nav-chat-badge::before {',
+            '    content: "";',
+            '    width: 6px;',
+            '    height: 6px;',
+            '    border-radius: 50%;',
+            '    background: #ffffff;',
+            '}',
+        ].join('\n');
+        document.head.appendChild(style);
+    }
+
+    function actualizarIndicadorNav(selector, cantidad, etiquetaSingular, etiquetaPlural) {
+        const elementos = document.querySelectorAll(selector);
+        if (!elementos.length) return;
+        if (cantidad > 0) asegurarEstiloBadgeNav();
+
+        elementos.forEach((el) => {
+            let badge = el.querySelector('.nav-chat-badge, .sb-contador');
+            if (cantidad > 0) {
+                if (!badge) {
+                    badge = document.createElement('span');
+                    el.appendChild(badge);
+                }
+                badge.className = el.classList.contains('sidebar-view-btn') && el.dataset.view === 'view-inbox' && badge.classList.contains('sb-contador')
+                    ? 'sb-contador'
+                    : 'nav-chat-badge';
+                badge.textContent = String(cantidad);
+                badge.setAttribute('aria-label', cantidad + ' ' + (cantidad === 1 ? etiquetaSingular : etiquetaPlural));
+                badge.title = cantidad + ' ' + (cantidad === 1 ? etiquetaSingular : etiquetaPlural);
+                badge.hidden = false;
+            } else if (badge) {
+                badge.remove();
+            }
+        });
+    }
+
+    function actualizarIndicadoresChat(data) {
+        if (typeof data.tickets_respondidos === 'number') {
+            actualizarIndicadorNav(
+                '.sidebar-view-btn[data-view="view-support"], #nav-ayuda, .sidebar-nav-item[href$="/soporte/mis-tickets/"], #nav-panel',
+                data.tickets_respondidos,
+                'conversación respondida',
+                'conversaciones respondidas'
+            );
+        }
+        if (typeof data.buzon_sin_leer === 'number') {
+            actualizarIndicadorNav(
+                '.sidebar-view-btn[data-view="view-inbox"], #menu-buzon, .sidebar-nav-item[href*="/mensajes/apoderado/"]',
+                data.buzon_sin_leer,
+                'conversación sin leer',
+                'conversaciones sin leer'
+            );
+        }
+    }
+
     function arrancar() {
         const fuente = document.querySelector('[data-notif-url]');
         if (!fuente) return;
@@ -122,6 +196,7 @@
                     ultimoSinLeer = data.sin_leer;
                     actualizarCampanitasUsuario(data.sin_leer);
                     actualizarCampanaAdmin(data.sin_leer, data.ultimas || []);
+                    actualizarIndicadoresChat(data);
                 })
                 .catch(() => {})
                 .finally(() => {

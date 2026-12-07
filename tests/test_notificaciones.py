@@ -174,3 +174,21 @@ class PaginaDeNotificacionesTests(BaseResenas):
         self.assertEqual(r_leer.status_code, 200)
         self.assertEqual(r_leer.json()['sin_leer'], 0)
         self.assertEqual(self.client.get(reverse('notificaciones_sin_leer')).json()['sin_leer'], 0)
+
+    def test_endpoint_sin_leer_incluye_tickets_respondidos_y_buzon(self):
+        from soporte.models import Ticket
+        from soporte.tickets import abrir_reporte, agregar_mensaje
+
+        ticket = abrir_reporte(self.ana.user, Ticket.PAGOS, 'No puedo pagar', 'Ayuda')
+        entrar(self.client, self.ana, ALUMNO)
+        d0 = self.client.get(reverse('notificaciones_sin_leer')).json()
+        self.assertEqual(d0['tickets_respondidos'], 0)
+        self.assertEqual(d0['buzon_sin_leer'], 0)
+
+        agregar_mensaje(ticket, self.profe.user, 'Ya lo revisamos', de_soporte=True)
+        d1 = self.client.get(reverse('notificaciones_sin_leer')).json()
+        self.assertEqual(d1['tickets_respondidos'], 1)
+
+        agregar_mensaje(ticket, self.ana.user, 'Gracias', de_soporte=False)
+        d2 = self.client.get(reverse('notificaciones_sin_leer')).json()
+        self.assertEqual(d2['tickets_respondidos'], 0)
