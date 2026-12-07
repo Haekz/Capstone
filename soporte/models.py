@@ -141,6 +141,8 @@ class Ticket(models.Model):
     vence = models.DateTimeField()
     # Primera respuesta de soporte en un ticket de usuario: cumple el plazo (31-oct).
     respondido = models.DateTimeField(null=True, blank=True)
+    # Ultima vez que el usuario abrio el detalle del ticket: si soporte responde despues, se muestra aviso.
+    visto_usuario = models.DateTimeField(null=True, blank=True)
     # El apoderado reporta por su estudiante (D18): de quien se trata, si lo indico.
     estudiante = models.ForeignKey('alumnos.Alumno', on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+')
@@ -231,6 +233,17 @@ class Ticket(models.Model):
     @property
     def estado_revision_display(self):
         return dict(self.ESTADOS_GESTION)[self.estado_revision]
+
+    @property
+    def tiene_respuesta_sin_leer(self):
+        """True si soporte respondio despues de la ultima vez que el usuario vio el ticket."""
+        anotado = getattr(self, 'sin_leer_usuario', None)
+        if anotado is not None:
+            return anotado
+        qs = self.mensajes.filter(de_soporte=True)
+        if self.visto_usuario is not None:
+            qs = qs.filter(fecha__gt=self.visto_usuario)
+        return qs.exists()
 
 
 class Habilitacion(models.Model):

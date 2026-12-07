@@ -187,3 +187,20 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Aviso de respuesta nueva de soporte en Mis tickets (profesor y apoderado) */
+.apod-vinculos .tk-item-simple {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.tk-punto-nuevo {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #dc2626;
+    display: inline-block;
+    flex-shrink: 0;
+}

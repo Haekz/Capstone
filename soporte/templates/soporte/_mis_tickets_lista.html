@@ -16,14 +16,20 @@
                 <span class="apod-estado tk-estado">{{ t.estado_revision_display }}</span>
                 {% if t.estado == 'abierto' %}<small class="tk-item-plazo">{% if t.respondido %}<i class="bi bi-check2" aria-hidden="true"></i> Respondido{% else %}<i class="bi bi-clock" aria-hidden="true"></i> Respuesta a más tardar el {{ t.vence|date:"d-m-Y H:i" }}{% endif %}</small>{% endif %}
             </span>
-            <i class="bi bi-chevron-right tk-item-flecha" aria-hidden="true"></i>
+            <span class="tk-item-fin">
+                {% if t.tiene_respuesta_sin_leer %}<span class="tk-punto-nuevo" style="width:9px;height:9px;border-radius:50%;background:#dc2626;display:inline-block;flex-shrink:0;" role="img" aria-label="Nueva respuesta de soporte" title="Nueva respuesta de soporte"></span>{% endif %}
+                <i class="bi bi-chevron-right tk-item-flecha" aria-hidden="true"></i>
+            </span>
         </a>
     </li>
     {% else %}
-    <li>
-        <strong><a href="{% url 'mi_ticket' t.pk %}">#{{ t.pk }} · {{ t.titulo|default:t.get_categoria_display }}</a></strong> · {{ t.get_categoria_display }}<br>
-        <span class="apod-estado">{{ t.estado_revision_display }}</span>
-        <small>· abierto el {{ t.creado|date:"d-m-Y" }}{% if t.estado == 'abierto' %}{% if t.respondido %} · respondido{% else %} · respuesta a más tardar el {{ t.vence|date:"d-m-Y H:i" }}{% endif %}{% endif %}</small>
+    <li class="tk-item-simple">
+        <div>
+            <strong><a href="{% url 'mi_ticket' t.pk %}">#{{ t.pk }} · {{ t.titulo|default:t.get_categoria_display }}</a></strong> · {{ t.get_categoria_display }}<br>
+            <span class="apod-estado">{{ t.estado_revision_display }}</span>
+            <small>· abierto el {{ t.creado|date:"d-m-Y" }}{% if t.estado == 'abierto' %}{% if t.respondido %} · respondido{% else %} · respuesta a más tardar el {{ t.vence|date:"d-m-Y H:i" }}{% endif %}{% endif %}</small>
+        </div>
+        {% if t.tiene_respuesta_sin_leer %}<span class="tk-punto-nuevo" role="img" aria-label="Nueva respuesta de soporte" title="Nueva respuesta de soporte"></span>{% endif %}
     </li>
     {% endif %}
     {% endfor %}

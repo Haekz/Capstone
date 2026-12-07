@@ -502,6 +502,21 @@ body.dark-mode#portal-alumno .tk-error {
     white-space: nowrap;
 }
 
+#portal-alumno .tk-item-fin {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#portal-alumno .tk-punto-nuevo {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #dc2626;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
 #portal-alumno .tk-item-flecha {
     color: var(--text-light);
     transition: transform 0.15s ease, color 0.15s ease;
@@ -741,7 +756,7 @@ body.dark-mode#portal-alumno .tk-eliminar {
         text-align: left;
     }
 
-    #portal-alumno .tk-item-flecha {
+    #portal-alumno .tk-item-fin {
         grid-column: 3;
         grid-row: 1;
     }

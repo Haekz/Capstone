@@ -10,7 +10,7 @@ import hashlib
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import Max, Q
+from django.db.models import Exists, F, Max, OuterRef, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -25,7 +25,7 @@ from alumnos.portales import contexto_de_marco
 from alumnos.roles import PROFESOR, perfil_de
 
 from .forms import MensajeForm, ReporteForm, RespuestaContactoForm, RespuestaForm
-from .models import Ticket
+from .models import Mensaje, Ticket
 from .permisos import (agente_en_sesion, categorias_que_reporta, estudiantes_que_reporta, reporta_required,
                        tickets_del_agente, tickets_visibles)
 from .tickets import abrir_reporte, agregar_mensaje, cambiar_estado_gestion, cerrar_sin_respuesta, tomar_si_sin_asignar
@@ -112,10 +112,24 @@ def _tickets_del_usuario(request):
     return Ticket.objects.filter(filtro)
 
 
+def _tickets_del_usuario_lista(request):
+    sin_leer = Mensaje.objects.filter(
+        ticket=OuterRef('pk'),
+        de_soporte=True,
+    ).filter(
+        Q(ticket__visto_usuario__isnull=True) | Q(fecha__gt=F('ticket__visto_usuario'))
+    )
+    return (
+        _tickets_del_usuario(request)
+        .annotate(sin_leer_usuario=Exists(sin_leer))
+        .order_by('-creado', '-id')
+    )
+
+
 @never_cache
 @reporta_required
 def mis_tickets(request):
-    tickets = _tickets_del_usuario(request).order_by('-creado', '-id')
+    tickets = _tickets_del_usuario_lista(request)
     return render(request, 'soporte/mis_tickets.html',
                   {'tickets': tickets, **contexto_de_marco(request, seccion='ayuda')})
 
@@ -125,13 +139,12 @@ def mis_tickets(request):
 @reporta_required
 def mis_tickets_actualizaciones(request):
     tickets = list(
-        _tickets_del_usuario(request)
+        _tickets_del_usuario_lista(request)
         .annotate(ultimo_msg_id=Max('mensajes__id'))
-        .order_by('-creado', '-id')
     )
     marco = contexto_de_marco(request, seccion='ayuda')
     firma = '|'.join(
-        f'{t.pk}:{t.estado}:{t.estado_gestion}:{int(bool(t.respondido))}:{t.asignado_id or 0}:{t.ultimo_msg_id or 0}:{t.titulo}:{t.vence.isoformat()}'
+        f'{t.pk}:{t.estado}:{t.estado_gestion}:{int(bool(t.respondido))}:{int(t.tiene_respuesta_sin_leer)}:{t.asignado_id or 0}:{t.ultimo_msg_id or 0}:{t.titulo}:{t.vence.isoformat()}'
         for t in tickets
     )
     version = hashlib.sha256(firma.encode()).hexdigest()[:16]
@@ -240,7 +253,9 @@ def mi_ticket(request, id_ticket):
             'puede_responder': ticket.estado == Ticket.ABIERTO and ticket.autor_id == request.user.pk,
         })
     if _publicar(request, ticket, form, de_soporte=False):
+        Ticket.objects.filter(pk=ticket.pk).update(visto_usuario=timezone.now())
         return redirect('mi_ticket', ticket.pk)
+    Ticket.objects.filter(pk=ticket.pk).update(visto_usuario=timezone.now())
     return render(request, 'soporte/mi_ticket.html',
                   _contexto(ticket, form, **contexto_de_marco(request, seccion='ayuda')))
 
@@ -256,6 +271,8 @@ def mi_ticket_actualizaciones(request, id_ticket):
         nuevos = list(qs.filter(pk__gt=int(despues)).order_by('fecha', 'pk')[:100])
     else:
         nuevos = list(qs.order_by('fecha', 'pk')[:100])
+    if any(m.de_soporte for m in nuevos):
+        Ticket.objects.filter(pk=ticket.pk).update(visto_usuario=timezone.now())
     return JsonResponse({
         'mensajes': [_serializar_mensaje(m, soporte_ve=False) for m in nuevos],
         **_serializar_estado_ticket(ticket),
