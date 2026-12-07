@@ -10,7 +10,7 @@ import hashlib
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import Q
+from django.db.models import Max, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -124,10 +124,14 @@ def mis_tickets(request):
 @require_GET
 @reporta_required
 def mis_tickets_actualizaciones(request):
-    tickets = list(_tickets_del_usuario(request).order_by('-creado', '-id'))
+    tickets = list(
+        _tickets_del_usuario(request)
+        .annotate(ultimo_msg_id=Max('mensajes__id'))
+        .order_by('-creado', '-id')
+    )
     marco = contexto_de_marco(request, seccion='ayuda')
     firma = '|'.join(
-        f'{t.pk}:{t.estado}:{t.estado_gestion}:{int(bool(t.respondido))}:{t.titulo}:{t.vence.isoformat()}'
+        f'{t.pk}:{t.estado}:{t.estado_gestion}:{int(bool(t.respondido))}:{t.asignado_id or 0}:{t.ultimo_msg_id or 0}:{t.titulo}:{t.vence.isoformat()}'
         for t in tickets
     )
     version = hashlib.sha256(firma.encode()).hexdigest()[:16]

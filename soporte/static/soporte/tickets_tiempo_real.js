@@ -221,6 +221,7 @@
             fetch(urlActualizaciones + '?despues=' + encodeURIComponent(ultimoId), {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 credentials: 'same-origin',
+                cache: 'no-store',
             })
                 .then(res => (res.ok ? res.json() : null))
                 .then(data => {
@@ -234,10 +235,11 @@
                 .finally(() => { consultando = false; });
         }
 
-        setInterval(revisarActualizaciones, 2500);
+        setInterval(revisarActualizaciones, 2000);
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) revisarActualizaciones();
         });
+        window.addEventListener('focus', revisarActualizaciones);
     }
 
     function inicializarMisTickets(raiz) {
@@ -256,6 +258,7 @@
             fetch(url + qs, {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 credentials: 'same-origin',
+                cache: 'no-store',
             })
                 .then(res => (res.ok ? res.json() : null))
                 .then(data => {
@@ -273,10 +276,11 @@
                 .finally(() => { consultando = false; });
         }
 
-        setInterval(revisar, 4000);
+        setInterval(revisar, 3000);
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) revisar();
         });
+        window.addEventListener('focus', revisar);
     }
 
     function inicializarPanelSoporte(raiz) {
@@ -301,6 +305,7 @@
             fetch(url + qs, {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 credentials: 'same-origin',
+                cache: 'no-store',
             })
                 .then(res => (res.ok ? res.json() : null))
                 .then(data => {

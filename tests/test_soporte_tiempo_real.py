@@ -117,6 +117,28 @@ class TicketsTiempoRealTests(TestCase):
         m3 = self.client.get(url_mis, {'v': m1['v']}, **AJAX).json()
         self.assertTrue(m3['cambio'])
 
+        # Una segunda respuesta tambien cambia la version aunque respondido ya estuviera marcado
+        agregar_mensaje(t_prof, self.agente.user, 'Seguimiento', de_soporte=True)
+        m4 = self.client.get(url_mis, {'v': m3['v']}, **AJAX).json()
+        self.assertTrue(m4['cambio'])
+
+    def test_profesor_ve_respuestas_y_estado_en_mi_ticket_actualizaciones(self):
+        t_prof = abrir_reporte(self.profesor.user, Ticket.CLASES, 'Conducta en clase', 'Detalle')
+        entrar_rol(self.client, self.profesor, PROFESOR)
+
+        url_act = reverse('mi_ticket_actualizaciones', args=[t_prof.pk])
+        r0 = self.client.get(url_act, {'despues': 0}, **AJAX)
+        self.assertEqual(r0.status_code, 200)
+        self.assertEqual(r0.json()['mensajes'], [])
+
+        agregar_mensaje(t_prof, self.agente.user, 'Estamos revisando el caso', de_soporte=True)
+        r1 = self.client.get(url_act, {'despues': 0}, **AJAX)
+        self.assertEqual(r1.status_code, 200)
+        datos = r1.json()
+        self.assertEqual(len(datos['mensajes']), 1)
+        self.assertEqual(datos['mensajes'][0]['texto'], 'Estamos revisando el caso')
+        self.assertEqual(datos['mensajes'][0]['autor'], 'Equipo de soporte LBWUS')
+
 
 class NombreDelAgenteTests(TestCase):
     """Revision tiempo real (06-12-2026), C3: el usuario ve "Equipo de soporte LBWUS", tampoco el JSON trae al agente."""
