@@ -159,3 +159,18 @@ class PaginaDeNotificacionesTests(BaseResenas):
         r = self.client.get(reverse('mis_notificaciones'))
         self.assertContains(r, 'Tu profesor cancelo la clase')
         self.assertNotContains(r, 'No tienes notificaciones')
+
+    def test_endpoint_sin_leer_y_marcar_leidas(self):
+        self.assertEqual(self.client.get(reverse('notificaciones_sin_leer')).status_code, 401)
+        notificar(self.ana.user, 'Nueva respuesta en tu ticket #1', '/soporte/mis-tickets/1/')
+        entrar(self.client, self.ana, ALUMNO)
+        r = self.client.get(reverse('notificaciones_sin_leer'))
+        self.assertEqual(r.status_code, 200)
+        datos = r.json()
+        self.assertEqual(datos['sin_leer'], 1)
+        self.assertEqual(datos['ultimas'][0]['texto'], 'Nueva respuesta en tu ticket #1')
+
+        r_leer = self.client.post(reverse('notificaciones_marcar_leidas'))
+        self.assertEqual(r_leer.status_code, 200)
+        self.assertEqual(r_leer.json()['sin_leer'], 0)
+        self.assertEqual(self.client.get(reverse('notificaciones_sin_leer')).json()['sin_leer'], 0)

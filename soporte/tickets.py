@@ -6,7 +6,10 @@ Los correos salen al confirmar la transaccion: nunca avisan de un ticket que se 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
+from django.urls import reverse
 from django.utils import timezone
+
+from notificaciones.models import notificar
 
 from .correo import (avisar_asignacion, avisar_conducta, avisar_contestacion, avisar_escalamiento_admin,
                      avisar_indicacion, avisar_respuesta, avisar_sin_asignar, lideres)
@@ -54,6 +57,26 @@ def abrir_contacto(mensaje):
         return _crear(Ticket.CONTACTO, contacto=mensaje)
 
 
+def _destinatario_ticket(ticket):
+    """Usuario dueño del ticket que recibe avisos en su campanita."""
+    if ticket.autor_id:
+        return ticket.autor
+    if ticket.profesor_id:
+        return ticket.profesor.user
+    return None
+
+
+def _enlace_soporte_ticket(ticket):
+    if ticket.autor_id or ticket.contacto_id:
+        return reverse('soporte_reporte', args=[ticket.pk])
+    return reverse('panel_soporte')
+
+
+def _notificar_ticket(usuario, texto, enlace):
+    if usuario is not None and getattr(usuario, 'is_active', False):
+        notificar(usuario, texto, enlace)
+
+
 def _crear(categoria, **campos):
     """Crea el ticket con su plazo y lo asigna al agente con menos carga. Conducta:
     los lideres se enteran siempre (N5), y ese aviso ya dice si quedo sin asignar."""
@@ -61,6 +84,21 @@ def _crear(categoria, **campos):
     ticket = Ticket.objects.create(categoria=categoria, asignado=agente,
                                    vence=vencimiento(timezone.now(), Ticket.DIAS_HABILES[categoria]),
                                    **campos)
+    enlace = _enlace_soporte_ticket(ticket)
+    if agente is not None:
+        _notificar_ticket(
+            agente.user,
+            f'Nuevo ticket #{ticket.pk}: {ticket.get_categoria_display()}',
+            enlace,
+        )
+    if categoria == Ticket.CONDUCTA or agente is None:
+        for lider in lideres().select_related('user'):
+            if agente is None or lider.pk != agente.pk:
+                _notificar_ticket(
+                    lider.user,
+                    f'Nuevo ticket #{ticket.pk}: {ticket.get_categoria_display()}',
+                    enlace,
+                )
     if categoria == Ticket.CONDUCTA:
         transaction.on_commit(lambda: avisar_conducta(ticket))
     elif agente is None:
@@ -92,6 +130,7 @@ def cambiar_estado_gestion(ticket, nuevo_estado, agente=None):
     """Cambia el estado de gestión del ticket (pendiente, en_progreso, solucionado)."""
     if nuevo_estado not in (Ticket.PENDIENTE, Ticket.EN_PROGRESO, Ticket.SOLUCIONADO):
         raise ValidationError('Estado no válido.')
+    estado_anterior = ticket.estado_gestion
     with transaction.atomic():
         tomar_si_sin_asignar(ticket, agente)
         ahora = timezone.now()
@@ -105,6 +144,14 @@ def cambiar_estado_gestion(ticket, nuevo_estado, agente=None):
             ticket.estado_gestion = nuevo_estado
             ticket.cerrado = None
         ticket.save(update_fields=['estado', 'estado_gestion', 'cerrado', 'respondido'])
+        if agente is not None and nuevo_estado != estado_anterior:
+            dest = _destinatario_ticket(ticket)
+            if dest is not None:
+                _notificar_ticket(
+                    dest,
+                    f'Tu ticket #{ticket.pk} pasó a «{ticket.estado_revision_display}»',
+                    reverse('mi_ticket', args=[ticket.pk]),
+                )
     return ticket
 
 
@@ -138,9 +185,30 @@ def agregar_mensaje(ticket, autor, texto, de_soporte, cerrar=False):
             cerrar_tickets(Ticket.objects.filter(pk=ticket.pk))
         ticket.refresh_from_db()
         if de_soporte:
+            dest = _destinatario_ticket(ticket)
+            if dest is not None:
+                _notificar_ticket(
+                    dest,
+                    f'Nueva respuesta en tu ticket #{ticket.pk}',
+                    reverse('mi_ticket', args=[ticket.pk]),
+                )
             transaction.on_commit(lambda: avisar_respuesta(ticket, texto))
-        elif ticket.asignado_id:
-            transaction.on_commit(lambda: avisar_contestacion(ticket))
+        else:
+            enlace_soporte = _enlace_soporte_ticket(ticket)
+            if ticket.asignado_id:
+                _notificar_ticket(
+                    ticket.asignado.user,
+                    f'Nueva respuesta en el ticket #{ticket.pk}',
+                    enlace_soporte,
+                )
+                transaction.on_commit(lambda: avisar_contestacion(ticket))
+            else:
+                for lider in lideres().select_related('user'):
+                    _notificar_ticket(
+                        lider.user,
+                        f'Nueva respuesta en el ticket #{ticket.pk}',
+                        enlace_soporte,
+                    )
         return mensaje
 
 
@@ -154,6 +222,11 @@ def reasignar(ticket, agente, autor):
         ticket.asignado = agente
         ticket.save(update_fields=['asignado'])
         Asignacion.objects.create(ticket=ticket, agente=agente, autor=autor)
+        _notificar_ticket(
+            agente.user,
+            f'Te asignaron el ticket #{ticket.pk}',
+            _enlace_soporte_ticket(ticket),
+        )
         transaction.on_commit(lambda: avisar_asignacion(ticket))
 
 
@@ -177,6 +250,11 @@ def escalar(ticket, agente, motivo, asignatura_pedida=''):
         ticket.asignado = lider
         ticket.save(update_fields=['asignado'])
         Asignacion.objects.create(ticket=ticket, agente=lider, autor=agente.user)
+        _notificar_ticket(
+            lider.user,
+            f'Ticket #{ticket.pk} escalado para revisión',
+            _enlace_soporte_ticket(ticket),
+        )
         transaction.on_commit(lambda: avisar_asignacion(ticket, escalado=True))
     return escalamiento
 

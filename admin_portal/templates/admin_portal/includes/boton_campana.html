@@ -1,5 +1,12 @@
-<!-- Campana: avisos de plazos de quien abre la página (admin_portal/avisos.py); el punto solo si hay alguno -->
-<button class="theme-btn" onclick="toggleNotifications()" title="Notificaciones" aria-label="Notificaciones{% if avisos %} ({{ avisos|length }}){% endif %}" style="position:relative;">
+{% load static %}
+<!-- Campana: avisos de plazos de quien abre la página (admin_portal/avisos.py) y notificaciones en tiempo real -->
+<button class="theme-btn" onclick="toggleNotifications()" title="Notificaciones"
+    data-notif-campana="1"
+    data-notif-url="{% url 'notificaciones_sin_leer' %}"
+    data-notif-leer-url="{% url 'notificaciones_marcar_leidas' %}"
+    data-tiene-avisos="{% if avisos %}1{% else %}0{% endif %}"
+    aria-label="Notificaciones{% if avisos %} ({{ avisos|length }}){% endif %}" style="position:relative;">
     <i class="bi bi-bell-fill" aria-hidden="true"></i>
-    {% if avisos %}<span class="notification-badge-dot" id="notif-badge-dot"></span>{% endif %}
+    <span class="notification-badge-dot" id="notif-badge-dot"{% if not avisos and not notificaciones_sin_leer %} hidden{% endif %}></span>
 </button>
+<script src="{% static 'notificaciones/campanita_tiempo_real.js' %}" defer></script>

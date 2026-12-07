@@ -188,6 +188,7 @@
             <button type="button" class="close-drawer-btn" aria-label="Cerrar notificaciones" onclick="toggleNotifications()">&times;</button>
         </div>
         <div class="drawer-body">
+            <div id="drawer-notificaciones-dinamicas"></div>
             {% for aviso in avisos %}
             <div class="notification-item{% if aviso.urgente %} unread{% endif %}">
                 <div class="notification-icon {% if aviso.urgente %}amber{% else %}blue{% endif %}">
