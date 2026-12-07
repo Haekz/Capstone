@@ -96,13 +96,16 @@
 
         const closeModal = () => {
             modalOverlay.classList.remove('open');
+            if (!interesesConfigurados) {
+                guardarInteresesEnServidor(getSelectedTopics());
+            }
         };
 
         const applyFiltersAndClose = () => {
             const selectedTopics = getSelectedTopics();
-            localStorage.setItem(claveLocal('selected-topics'), JSON.stringify(selectedTopics));
+            guardarInteresesEnServidor(selectedTopics);
             renderDashboardContent();
-            closeModal();
+            modalOverlay.classList.remove('open');
         };
 
         if (openModalBtn) openModalBtn.addEventListener('click', openModal);
@@ -115,12 +118,12 @@
             });
         }
 
-        // First Login Auto-Open
+        // First Login Auto-Open (solo si aun no ha configurado sus temas en la cuenta)
         const firstLoginDone = localStorage.getItem(claveLocal('first_login_done'));
-        if (!firstLoginDone) {
+        if (!interesesConfigurados && !firstLoginDone) {
             setTimeout(() => {
                 openModal();
-                localStorage.setItem(claveLocal('first_login_done'), 'true');
+                guardarInteresesEnServidor(getSelectedTopics());
             }, 800);
         }
 

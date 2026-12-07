@@ -63,8 +63,40 @@
         }
         window.inscribirAClase = inscribirAClase;
 
-        // ── RESTORE INTERESTS FROM STORAGE ──
-        const savedTopics = JSON.parse(localStorage.getItem(claveLocal('selected-topics')) || '[]');
+        // ── RESTORE INTERESTS FROM SERVER / STORAGE ──
+        const temasServidorEl = document.getElementById('temas-interes-guardados');
+        const configServidorEl = document.getElementById('intereses-configurados');
+        let interesesConfigurados = configServidorEl ? JSON.parse(configServidorEl.textContent) : false;
+        const temasServidor = temasServidorEl ? JSON.parse(temasServidorEl.textContent) : [];
+        const savedTopicsLocal = JSON.parse(localStorage.getItem(claveLocal('selected-topics')) || '[]');
+        const savedTopics = interesesConfigurados ? temasServidor : savedTopicsLocal;
+
+        function guardarInteresesEnServidor(temas) {
+            interesesConfigurados = true;
+            try {
+                localStorage.setItem(claveLocal('selected-topics'), JSON.stringify(temas));
+                localStorage.setItem(claveLocal('first_login_done'), 'true');
+            } catch (er) {}
+            return fetch("{% url 'guardar_intereses' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": "{{ csrf_token }}"
+                },
+                credentials: "same-origin",
+                body: JSON.stringify({ temas })
+            }).catch(() => {});
+        }
+
+        if (interesesConfigurados) {
+            try {
+                localStorage.setItem(claveLocal('selected-topics'), JSON.stringify(temasServidor));
+                localStorage.setItem(claveLocal('first_login_done'), 'true');
+            } catch (er) {}
+        } else if (localStorage.getItem(claveLocal('first_login_done')) || savedTopicsLocal.length > 0) {
+            guardarInteresesEnServidor(savedTopicsLocal);
+        }
+
         const topicButtons = document.querySelectorAll('.topic-tag');
         topicButtons.forEach(btn => {
             const topic = btn.getAttribute('data-topic');

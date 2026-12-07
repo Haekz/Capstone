@@ -10,6 +10,7 @@ from .views import (
     regis_alum,
     alumnos_reg,
     alumno_pag1,
+    guardar_intereses,
     custom_login,
     logout_alumno,
 )
@@ -52,6 +53,7 @@ urlpatterns = [
     path('registro_alumno', regis_alum, name='regis_alum'),
     path('alumnos_reg', alumnos_reg, name='alumnos_reg'),
     path('alumno_home', alumno_pag1, name='alumno_pag1'),
+    path('intereses/', guardar_intereses, name='guardar_intereses'),
     path('login/', custom_login, name='custom_login_alumno'),
     path('logout_alumno/', logout_alumno, name='logout_alumno'),
 

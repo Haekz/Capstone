@@ -66,6 +66,8 @@ class Alumno(models.Model):
     id_alumno = models.AutoField(primary_key=True)
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='perfil_alumno')
     nivel_educacion = models.CharField(max_length=10, choices=[('basica', 'Básica'), ('media', 'Media'), ('superior', 'Superior')])
+    temas_interes = models.JSONField(default=list, blank=True)
+    intereses_configurados = models.BooleanField(default=False)
 
     def __str__(self):
         return f"Alumno: {self.user.first_name} {self.user.last_name}"

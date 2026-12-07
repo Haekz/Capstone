@@ -251,7 +251,14 @@
                     } else if (chip) {
                         const tag = $$('.topic-tag').find(b => b.dataset.topic === chip.dataset.tema);
                         if (tag) tag.classList.remove('selected');
-                        try { localStorage.setItem(claveLocal('selected-topics'), JSON.stringify($$('.topic-tag.selected').map(b => b.dataset.topic))); } catch (er) {}
+                        const restantes = $$('.topic-tag.selected').map(b => b.dataset.topic);
+                        try { localStorage.setItem(claveLocal('selected-topics'), JSON.stringify(restantes)); } catch (er) {}
+                        fetch("{% url 'guardar_intereses' %}", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}" },
+                            credentials: "same-origin",
+                            body: JSON.stringify({ temas: restantes })
+                        }).catch(() => {});
                     } else if (e.target.closest('.filtro-editar')) {
                         $('#dashboard-setup-btn')?.click();
                         return;

@@ -40,6 +40,8 @@
     <!-- App Logic -->
     {{ plan_activo|json_script:"plan-activo" }}
     {{ user.pk|json_script:"cuenta-id" }}
+    {{ temas_interes|json_script:"temas-interes-guardados" }}
+    {{ intereses_configurados|json_script:"intereses-configurados" }}
     <script>
 {% include 'alumnos/includes/panel/js/datos.js' %}
 

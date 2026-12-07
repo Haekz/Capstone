@@ -1,4 +1,5 @@
 import hashlib
+import json
 import logging
 import os
 
@@ -15,6 +16,7 @@ from django.db.models import F, Q
 
 from .models import (
     Alumno,
+    Especialidad,
     Genero,
     Profesor,
     Reporte,
@@ -407,6 +409,8 @@ def alumno_pag1(request):
         'es_menor': es_menor(alumno.user),
         'tiene_solicitud': hasattr(alumno, 'solicitud_apoderado'),  # adolescente de 14 a 17 (apoderados)
         'por_calificar': pendiente_de_calificar(alumno),  # cuadro de estrellas al entrar
+        'temas_interes': alumno.temas_interes or [],
+        'intereses_configurados': bool(alumno.intereses_configurados or alumno.temas_interes),
         # Buzon de Dudas (mensajes/panel.py); el error de un envio rechazado se muestra una sola vez.
         **mensajes_panel.contexto_alumno(alumno, request.GET.get('c'), request.session.pop('mensajes_error', None)),
     }
@@ -416,6 +420,31 @@ def alumno_pag1(request):
         'alumnos/Alumno_pag1.html',
         context
     )
+
+
+@require_POST
+@alumno_required
+def guardar_intereses(request):
+    """Guarda los temas de interes del alumno en la base de datos para no volver a pedirlos."""
+    alumno = get_object_or_404(Alumno, id_alumno=request.session['alumno_id'])
+    try:
+        payload = json.loads(request.body.decode('utf-8') or '{}')
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({'success': False, 'error': 'Formato inválido.'}, status=400)
+    temas_raw = payload.get('temas', [])
+    if not isinstance(temas_raw, list):
+        return JsonResponse({'success': False, 'error': 'Formato inválido.'}, status=400)
+    validos = set(Especialidad.objects.values_list('nombre', flat=True))
+    vistos = set()
+    temas = []
+    for t in temas_raw:
+        if isinstance(t, str) and t in validos and t not in vistos:
+            vistos.add(t)
+            temas.append(t)
+    alumno.temas_interes = temas
+    alumno.intereses_configurados = True
+    alumno.save(update_fields=['temas_interes', 'intereses_configurados'])
+    return JsonResponse({'success': True, 'temas': temas, 'configurados': True})
 
 
 # ============================================================
